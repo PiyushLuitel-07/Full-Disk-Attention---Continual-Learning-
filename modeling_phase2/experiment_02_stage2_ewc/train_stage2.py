@@ -54,6 +54,8 @@ from stage2_config import (  # noqa: E402
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--anchor", type=Path, default=DEFAULT_ANCHOR)
+    parser.add_argument("--train-csv", type=Path, default=None, help="Optional override for Stage 2 training CSV.")
+    parser.add_argument("--min-year", type=int, default=None, help="Keep only Stage 2 training rows from this year onward (e.g. 2021).")
     parser.add_argument("--ewc-lambda", type=float, default=None)
     parser.add_argument("--sampling", choices=["full_training_data", "cyclic_balanced"], default=None)
     parser.add_argument("--augmentation", choices=["none", "both_flip_rot5", "fl_flip_rot5"], default=None)
@@ -98,6 +100,7 @@ def resolve_config(base_config, anchor, args):
     cfg["std"] = list(source.get("std", IMAGENET_STD))
 
     overrides = {
+        "train_min_year": args.min_year,
         "ewc_lambda": args.ewc_lambda,
         "sampling": args.sampling,
         "augmentation": args.augmentation,
@@ -125,7 +128,28 @@ def resolve_config(base_config, anchor, args):
         cfg["adapt_batchnorm_running_stats"] = False
     if cfg["ewc_lambda"] < 0:
         raise ValueError("ewc_lambda must be non-negative.")
+    cfg["train_csv"] = str(args.train_csv if args.train_csv is not None else STAGE2_TRAIN_CSV)
     return cfg
+
+
+def prepare_train_csv(source_csv, run_dir, min_year, logger):
+    """Optionally filter training rows by year into a run-local manifest."""
+    if min_year is None:
+        return source_csv
+    with source_csv.open("r", newline="", encoding="utf-8") as file:
+        reader = csv.DictReader(file)
+        fieldnames = reader.fieldnames
+        all_rows = list(reader)
+    filtered = [row for row in all_rows if int(row["label"][:4]) >= int(min_year)]
+    if not filtered:
+        raise ValueError(f"No rows with year >= {min_year} in {source_csv}")
+    filtered_csv = run_dir / f"stage2_train_from_{int(min_year)}.csv"
+    with filtered_csv.open("w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(filtered)
+    logger.info(f"Filtered Stage2_train (year >= {int(min_year)}): {len(filtered):,}/{len(all_rows):,} rows -> {filtered_csv.name}")
+    return filtered_csv
 
 
 def setup_logger(log_path):
@@ -314,9 +338,10 @@ def main():
 
     logger = setup_logger(run_dir / "training.log")
     mean, std = tuple(cfg["mean"]), tuple(cfg["std"])
+    train_csv = prepare_train_csv(Path(cfg["train_csv"]), run_dir, cfg["train_min_year"], logger)
 
     loaders = build_loaders(
-        STAGE2_TRAIN_CSV,
+        train_csv,
         STAGE2_HOLDOUT_CSV,
         IMAGE_DIR,
         batch_size=cfg["batch_size"],

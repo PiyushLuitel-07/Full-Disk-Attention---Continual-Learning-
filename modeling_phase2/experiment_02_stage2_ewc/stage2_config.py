@@ -21,6 +21,7 @@ CONFIG = {
     "ewc_lambda": 10.0,
 
     # Stage 2 optimization (architecture/normalization inherited from Stage 1 anchor).
+    "train_min_year": None,
     "sampling": "full_training_data",
     "augmentation": "none",
     "loss": "sqrt_inverse_weighted_cross_entropy",
