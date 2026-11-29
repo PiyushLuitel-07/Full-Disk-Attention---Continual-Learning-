@@ -19,11 +19,13 @@ from datetime import datetime
 from pathlib import Path
 
 import torch
+import torch.nn.functional as F
 import wandb
 from torch import nn
 from torch.nn.modules.batchnorm import _BatchNorm
 from torch.optim import AdamW
 from torch.optim.lr_scheduler import ReduceLROnPlateau
+from torch.utils.data import DataLoader, Dataset
 
 
 HERE = Path(__file__).resolve().parent
@@ -33,6 +35,7 @@ sys.path[:0] = [str(HERE), str(STAGE1_DIR)]
 sys.path.append(str(ROOT / "modeling_phase1"))
 
 from dataloader import IMAGENET_MEAN, IMAGENET_STD, build_evaluation_loader, build_loaders  # noqa: E402
+from diagnose_v2 import LOC_CSV, compute_roc_auc  # noqa: E402
 from evaluation import calculate_classification_metrics  # noqa: E402
 from ewc import ewc_penalty, move_ewc_anchor_to_device  # noqa: E402
 from model import build_model  # noqa: E402
@@ -56,6 +59,10 @@ def parse_args():
     parser.add_argument("--anchor", type=Path, default=DEFAULT_ANCHOR)
     parser.add_argument("--train-csv", type=Path, default=None, help="Optional override for Stage 2 training CSV.")
     parser.add_argument("--min-year", type=int, default=None, help="Keep only Stage 2 training rows from this year onward (e.g. 2021).")
+    parser.add_argument("--hard-neg-mode", choices=["none", "c_weighted", "ordinal"], default=None)
+    parser.add_argument("--nf-quiet-weight", type=float, default=None, help="Sample weight for NF/A/B negatives in hard-neg modes.")
+    parser.add_argument("--c-low-weight", type=float, default=None, help="Sample weight for C1.0-C4.9 negatives in hard-neg modes.")
+    parser.add_argument("--c-high-weight", type=float, default=None, help="Sample weight for C5.0-C9.9 negatives in hard-neg modes.")
     parser.add_argument("--ewc-lambda", type=float, default=None)
     parser.add_argument("--sampling", choices=["full_training_data", "cyclic_balanced"], default=None)
     parser.add_argument("--augmentation", choices=["none", "both_flip_rot5", "fl_flip_rot5"], default=None)
@@ -101,6 +108,10 @@ def resolve_config(base_config, anchor, args):
 
     overrides = {
         "train_min_year": args.min_year,
+        "hard_neg_mode": args.hard_neg_mode,
+        "nf_quiet_weight": args.nf_quiet_weight,
+        "c_low_weight": args.c_low_weight,
+        "c_high_weight": args.c_high_weight,
         "ewc_lambda": args.ewc_lambda,
         "sampling": args.sampling,
         "augmentation": args.augmentation,
@@ -174,11 +185,102 @@ def add_rates(metrics):
 
 
 def format_metrics(label, m):
+    auc_str = f" AUC={m['roc_auc']:.4f}" if "roc_auc" in m else ""
     return (
         f"  {label:<15} | Loss={m['loss']:.4f} | "
-        f"CSS={m['css']:.4f} TSS={m['tss']:.4f} HSS={m['hss']:.4f} F1={m['f1']:.4f} | "
+        f"CSS={m['css']:.4f}{auc_str} TSS={m['tss']:.4f} HSS={m['hss']:.4f} F1={m['f1']:.4f} | "
         f"Prec={m['precision']:.4f} Rec={m['recall']:.4f} FPR={m['false_positive_rate']:.4f}"
     )
+
+
+class WeightedOrdinalDataset(Dataset):
+    """Wrap a base magnetogram dataset with per-sample soft targets and loss weights."""
+
+    def __init__(self, base_dataset, soft_targets, sample_weights):
+        self.base_dataset = base_dataset
+        self.soft_targets = soft_targets
+        self.sample_weights = sample_weights
+
+    def __len__(self):
+        return len(self.base_dataset)
+
+    def __getitem__(self, index):
+        image, label = self.base_dataset[index]
+        return (
+            image,
+            label,
+            torch.tensor(self.soft_targets[index], dtype=torch.float32),
+            torch.tensor(self.sample_weights[index], dtype=torch.float32),
+        )
+
+
+def build_hard_neg_train_loader(train_csv, loaders, cfg, args, logger):
+    """Build weighted / ordinal Stage 2 train DataLoader using exact GOES classes of train rows."""
+    if cfg["hard_neg_mode"] == "none":
+        return loaders["train"]
+    if not LOC_CSV.is_file():
+        raise FileNotFoundError(f"GOES class metadata CSV not found: {LOC_CSV}")
+
+    goes_map = {}
+    with LOC_CSV.open("r", newline="", encoding="utf-8") as file:
+        for row in csv.DictReader(file):
+            goes_map[row["label"]] = row["goes_class"].strip().upper()
+
+    with train_csv.open("r", newline="", encoding="utf-8") as file:
+        train_rows = list(csv.DictReader(file))
+    if len(train_rows) != len(loaders["targets"]):
+        raise RuntimeError("Train CSV length does not match DataLoader dataset length.")
+
+    soft_targets, raw_weights, buckets = [], [], []
+    neg_weight_sum = 0.0
+    pos_count = 0
+    for row, hard_y in zip(train_rows, loaders["targets"]):
+        gc = goes_map.get(row["label"], "")
+        if hard_y == 0:
+            if gc.startswith("C"):
+                is_c5 = float(gc[1:]) >= 5.0
+                buckets.append("C5-9" if is_c5 else "C1-4")
+                soft_targets.append(0.35 if is_c5 else 0.15)
+                w = float(cfg["c_high_weight"] if is_c5 else cfg["c_low_weight"])
+            else:
+                buckets.append("NF/A/B")
+                soft_targets.append(0.02)
+                w = float(cfg["nf_quiet_weight"])
+            raw_weights.append(w)
+            neg_weight_sum += w
+        else:
+            pos_count += 1
+            if gc.startswith("M") and float(gc[1:]) < 2.0:
+                buckets.append("M1-1.9")
+                soft_targets.append(0.70)
+            else:
+                buckets.append("M2+/X")
+                soft_targets.append(0.95)
+            raw_weights.append(None)
+
+    fl_w = float(args.fl_weight) if args.fl_weight is not None else (neg_weight_sum / pos_count if pos_count else 1.0)
+    weights = [fl_w if w is None else w for w in raw_weights]
+    mean_w = sum(weights) / len(weights)
+    weights = [w / mean_w for w in weights]
+
+    logger.info(
+        f"Hard-neg mode={cfg['hard_neg_mode']} | Weights(raw): NF/A/B={cfg['nf_quiet_weight']}, "
+        f"C1-4={cfg['c_low_weight']}, C5-9={cfg['c_high_weight']}, FL={fl_w:.3f} (normalized mean=1.0)"
+    )
+    wrapped = WeightedOrdinalDataset(loaders["train"].dataset, soft_targets, weights)
+    workers = int(cfg["num_workers"])
+    sampler = loaders["balanced_sampler"]
+    ds_kwargs = {
+        "dataset": wrapped,
+        "batch_size": int(cfg["batch_size"]),
+        "sampler": sampler,
+        "shuffle": sampler is None,
+        "num_workers": workers,
+        "pin_memory": True,
+    }
+    if workers > 0:
+        ds_kwargs.update(persistent_workers=True, prefetch_factor=2)
+    return DataLoader(**ds_kwargs)
 
 
 def compute_class_weights(targets, cfg):
@@ -212,7 +314,7 @@ def build_optimizer(model, cfg):
 
 def evaluate(model, loader, criterion, device):
     model.eval()
-    loss_sum, preds, truths = 0.0, [], []
+    loss_sum, preds, probs, truths = 0.0, [], [], []
     with torch.no_grad():
         for images, labels in loader:
             images = images.to(device, non_blocking=True)
@@ -220,9 +322,11 @@ def evaluate(model, loader, criterion, device):
             logits = model(images)
             loss_sum += criterion(logits, labels).item() * labels.size(0)
             preds.extend(logits.argmax(dim=1).cpu().tolist())
+            probs.extend(torch.softmax(logits, dim=1)[:, 1].cpu().tolist())
             truths.extend(labels.cpu().tolist())
     metrics = calculate_classification_metrics(preds, truths)
     metrics["loss"] = loss_sum / len(truths)
+    metrics["roc_auc"] = compute_roc_auc(probs, truths)
     return add_rates(metrics)
 
 
@@ -238,13 +342,29 @@ def train_one_epoch(model, loader, criterion, optimizer, device, anchors, cfg):
     count = batches = 0
     preds, truths = [], []
 
-    for images, labels in loader:
+    for batch in loader:
+        if len(batch) == 4:
+            images, labels, soft_targets, sample_weights = batch
+            soft_targets = soft_targets.to(device, non_blocking=True)
+            sample_weights = sample_weights.to(device, non_blocking=True)
+        else:
+            images, labels = batch
+            soft_targets = sample_weights = None
+
         images = images.to(device, non_blocking=True)
         labels = labels.to(device, non_blocking=True)
         optimizer.zero_grad(set_to_none=True)
 
         logits = model(images)
-        task_loss = criterion(logits, labels)
+        if sample_weights is None:
+            task_loss = criterion(logits, labels)
+        elif cfg["hard_neg_mode"] == "ordinal":
+            log_p = F.log_softmax(logits, dim=1)
+            per_ex = -((1.0 - soft_targets) * log_p[:, 0] + soft_targets * log_p[:, 1])
+            task_loss = (per_ex * sample_weights).mean()
+        else:
+            per_ex = F.cross_entropy(logits, labels, reduction="none")
+            task_loss = (per_ex * sample_weights).mean()
         raw_ewc = ewc_penalty(model, anchors) if cfg["ewc_lambda"] > 0 else task_loss.new_zeros(())
         scaled_ewc = 0.5 * cfg["ewc_lambda"] * raw_ewc
         total_loss = task_loss + scaled_ewc
@@ -360,6 +480,7 @@ def main():
     cfg["stage2_train_samples"] = len(loaders["targets"])
     cfg["stage2_fl_samples"] = fl_cnt
     cfg["stage2_nf_samples"] = nf_cnt
+    train_loader = build_hard_neg_train_loader(train_csv, loaders, cfg, args, logger)
 
     with (run_dir / "config.json").open("w", encoding="utf-8") as file:
         json.dump(cfg, file, indent=2)
@@ -429,7 +550,7 @@ def main():
 
     for epoch in range(1, int(cfg["epochs"]) + 1):
         t0 = time.perf_counter()
-        train_m = train_one_epoch(model, loaders["train"], criterion, optimizer, device, anchors, cfg)
+        train_m = train_one_epoch(model, train_loader, criterion, optimizer, device, anchors, cfg)
         v1_m = evaluate(model, v1_loader, criterion, device)
         v2_m = evaluate(model, loaders["holdout"], criterion, device)
         elapsed = time.perf_counter() - t0

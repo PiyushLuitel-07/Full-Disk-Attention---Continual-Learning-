@@ -22,6 +22,10 @@ CONFIG = {
 
     # Stage 2 optimization (architecture/normalization inherited from Stage 1 anchor).
     "train_min_year": None,
+    "hard_neg_mode": "none",
+    "nf_quiet_weight": 0.2,
+    "c_low_weight": 1.0,
+    "c_high_weight": 2.5,
     "sampling": "full_training_data",
     "augmentation": "none",
     "loss": "sqrt_inverse_weighted_cross_entropy",
