@@ -1,15 +1,18 @@
 """DataLoader helpers for Phase 2 Experiment 2: Stage 2 EWC + optional replay."""
 
+import importlib.util
 from pathlib import Path
-import sys
 
 from torch.utils.data import DataLoader
 
-STAGE1_DIR = Path(__file__).resolve().parents[1] / "experiment_01_stage1_full_ft"
-if str(STAGE1_DIR) not in sys.path:
-    sys.path.insert(0, str(STAGE1_DIR))
+_STAGE1_DL_PATH = Path(__file__).resolve().parents[1] / "experiment_01_stage1_full_ft" / "dataloader.py"
+_spec = importlib.util.spec_from_file_location("stage1_dataloader", _STAGE1_DL_PATH)
+_stage1_dl = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_stage1_dl)
 
-from dataloader import MagnetogramDataset, build_evaluation_loader, build_loaders  # noqa: E402
+MagnetogramDataset = _stage1_dl.MagnetogramDataset
+build_evaluation_loader = _stage1_dl.build_evaluation_loader
+build_loaders = _stage1_dl.build_loaders
 
 
 def build_stage2_loaders(train_csv, holdout_csv, image_dir, cfg, mean, std):
