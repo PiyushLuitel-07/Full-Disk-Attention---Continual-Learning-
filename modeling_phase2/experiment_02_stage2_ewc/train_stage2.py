@@ -64,7 +64,7 @@ def parse_args():
     parser.add_argument("--min-year", type=int, default=None, help="Keep only Stage 2 training rows from this year onward (e.g. 2021).")
     parser.add_argument("--ewc-lambda", type=float, default=None)
     parser.add_argument("--sampling", choices=["full_training_data", "cyclic_balanced"], default=None)
-    parser.add_argument("--augmentation", choices=["none", "both_flip_rot5", "fl_flip_rot5"], default=None)
+    parser.add_argument("--augmentation", choices=["none", "both_flip_rot5", "fl_flip_rot5", "fl_expand_sep"], default=None)
     parser.add_argument(
         "--loss",
         choices=["sqrt_inverse_weighted_cross_entropy", "mild_weighted_cross_entropy", "ordinary_cross_entropy"],
@@ -417,7 +417,10 @@ def main():
     logger.info(f"Anchor: {args.anchor}")
     logger.info(f"Device: {device} | Seed: {cfg['random_seed']} | EWC lambda={cfg['ewc_lambda']:g} | Adapt BN={cfg['adapt_batchnorm_running_stats']}")
     logger.info(f"Optimizer: adamw | Backbone LR={cfg['backbone_learning_rate']} | Classifier LR={cfg['classifier_learning_rate']} | WD={cfg['weight_decay']}")
-    logger.info(f"Data: Stage2_train={len(loaders['targets']):,} (FL={fl_cnt:,}, NF={nf_cnt:,}) | V1={len(v1_loader.dataset):,} | V2={len(loaders['holdout'].dataset):,} | Test={len(test_loader.dataset):,}")
+    logger.info(f"Data: Stage2_train={len(loaders['targets']):,} (FL={fl_cnt:,}, NF={nf_cnt:,})"
+                + (f" [FL expanded 4x from {loaders['_fl_expanded_dataset'].n_fl_original:,} originals]"
+                   if cfg["augmentation"] == "fl_expand_sep" else "")
+                + f" | V1={len(v1_loader.dataset):,} | V2={len(loaders['holdout'].dataset):,} | Test={len(test_loader.dataset):,}")
     logger.info(f"Loss: {cfg['loss']} (NF={nf_w:.2f}, FL={fl_w:.4f}) | Epochs={cfg['epochs']}")
     logger.info("=" * 85)
 

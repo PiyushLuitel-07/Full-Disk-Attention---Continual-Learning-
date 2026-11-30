@@ -23,7 +23,7 @@ CONFIG = {
     # Stage 2 optimization (architecture/normalization inherited from Stage 1 anchor).
     "train_min_year": None,
     "sampling": "full_training_data",
-    "augmentation": "none",
+    "augmentation": "fl_expand_sep",  # FL-only: original + hflip + vflip + rot+5° copies; NF unchanged
     "loss": "sqrt_inverse_weighted_cross_entropy",
     "nf_class_weight": 1.0,
     "fl_class_weight": None,  # Computed as sqrt(NF / FL) unless --fl-weight is provided.
