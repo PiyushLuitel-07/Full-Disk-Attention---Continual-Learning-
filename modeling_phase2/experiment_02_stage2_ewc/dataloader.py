@@ -10,6 +10,8 @@ _spec = importlib.util.spec_from_file_location("stage1_dataloader", _STAGE1_DL_P
 _stage1_dl = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_stage1_dl)
 
+IMAGENET_MEAN = _stage1_dl.IMAGENET_MEAN
+IMAGENET_STD = _stage1_dl.IMAGENET_STD
 MagnetogramDataset = _stage1_dl.MagnetogramDataset
 build_evaluation_loader = _stage1_dl.build_evaluation_loader
 build_loaders = _stage1_dl.build_loaders
