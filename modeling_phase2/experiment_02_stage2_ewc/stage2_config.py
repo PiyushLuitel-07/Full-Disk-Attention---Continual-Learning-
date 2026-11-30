@@ -22,10 +22,6 @@ CONFIG = {
 
     # Stage 2 optimization (architecture/normalization inherited from Stage 1 anchor).
     "train_min_year": None,
-    "hard_neg_mode": "none",
-    "nf_quiet_weight": 0.2,
-    "c_low_weight": 1.0,
-    "c_high_weight": 2.5,
     "sampling": "full_training_data",
     "augmentation": "none",
     "loss": "sqrt_inverse_weighted_cross_entropy",
@@ -39,6 +35,8 @@ CONFIG = {
     "min_classifier_learning_rate": 1e-7,
     "weight_decay": 0.1,
     "batch_size": 64,
+    "replay_csv": None,
+    "replay_batch_size": 8,
     "max_gradient_norm": 5.0,
     "adapt_batchnorm_running_stats": True,
 
