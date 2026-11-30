@@ -147,7 +147,7 @@ def create_label_rows(images, events):
     for timestamp, image_label in images:
         window_end = timestamp + timedelta(hours=FORECAST_HOURS)
 
-        # Match the professor's pwe=T+23:59:59 rule: an event exactly at
+        # Match the  pwe=T+23:59:59 rule: an event exactly at
         # T+24 h belongs to the following window, not this one.
         while next_event < len(events) and events[next_event]["begin"] < window_end:
             active_events.append(events[next_event])

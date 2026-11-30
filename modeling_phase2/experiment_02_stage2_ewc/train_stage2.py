@@ -26,7 +26,7 @@ from torch import nn
 from torch.nn.modules.batchnorm import _BatchNorm
 from torch.optim import AdamW
 from torch.optim.lr_scheduler import ReduceLROnPlateau
-from torch.utils.data import DataLoader, Dataset
+from torch.utils.data import ConcatDataset, DataLoader, Dataset
 
 
 HERE = Path(__file__).resolve().parent
@@ -366,6 +366,21 @@ def main():
     v1_loader = build_evaluation_loader(STAGE1_HOLDOUT_CSV, IMAGE_DIR, cfg["batch_size"], cfg["num_workers"], mean=mean, std=std)
     test_loader = build_evaluation_loader(TEST_CSV, IMAGE_DIR, cfg["batch_size"], cfg["num_workers"], mean=mean, std=std)
 
+    # Combined V1+V2 holdout (professor's suggestion: use as primary checkpoint selection criterion).
+    # V1 (7,900 neg: 43% NF, 17% B, 41% C) + V2 (1,497 neg: 98.5% C) → combined (9,397 neg: 36% NF, 14% B, 50% C).
+    # Reduces covariate shift from 75 pts (V2-only) to 26 pts (combined) vs training neg distribution.
+    combined_holdout_ds = ConcatDataset([v1_loader.dataset, loaders["holdout"].dataset])
+    combined_loader_kw = {
+        "dataset": combined_holdout_ds,
+        "batch_size": int(cfg["batch_size"]),
+        "shuffle": False,
+        "num_workers": int(cfg["num_workers"]),
+        "pin_memory": True,
+    }
+    if int(cfg["num_workers"]) > 0:
+        combined_loader_kw.update(persistent_workers=True, prefetch_factor=2)
+    combined_loader = DataLoader(**combined_loader_kw)
+
     nf_w, fl_w, nf_cnt, fl_cnt = compute_class_weights(loaders["targets"], cfg)
     cfg["fl_class_weight"] = fl_w
     cfg["stage2_train_samples"] = len(loaders["targets"])
@@ -424,22 +439,24 @@ def main():
     logger.info(f"Loss: {cfg['loss']} (NF={nf_w:.2f}, FL={fl_w:.4f}) | Epochs={cfg['epochs']}")
     logger.info("=" * 85)
 
-    # Epoch 0: Zero-shot Stage 1 baseline on V1, V2, and Test
+    # Epoch 0: Zero-shot Stage 1 baseline on V1, V2, combined, and Test
     v1_ep0 = evaluate(model, v1_loader, criterion, device)
     v2_ep0 = evaluate(model, loaders["holdout"], criterion, device)
+    combined_ep0 = evaluate(model, combined_loader, criterion, device)
     test_ep0 = evaluate(model, test_loader, criterion, device)
     logger.info("Epoch 00 (Stage 1 Zero-Shot Baseline):")
     logger.info(format_metrics("V1 Holdout", v1_ep0))
     logger.info(format_metrics("V2 Holdout", v2_ep0))
+    logger.info(format_metrics("Combined V1+V2", combined_ep0))
     logger.info(format_metrics("Test (8m)", test_ep0))
 
     best_v2_ckpt = run_dir / "stage2_best_v2.pt"
-    best_joint_ckpt = run_dir / "stage2_best_joint.pt"
+    best_combined_ckpt = run_dir / "stage2_best_combined.pt"
     last_ckpt = run_dir / "stage2_last.pt"
     best_v2_css = float("-inf")
     best_v2_ep = 0
-    best_joint_css = float("-inf")
-    best_joint_ep = 0
+    best_combined_css = float("-inf")
+    best_combined_ep = 0
     epoch_rows = []
 
     for epoch in range(1, int(cfg["epochs"]) + 1):
@@ -447,16 +464,15 @@ def main():
         train_m = train_one_epoch(model, train_loader, criterion, optimizer, device, anchors, cfg, replay_loader=replay_loader)
         v1_m = evaluate(model, v1_loader, criterion, device)
         v2_m = evaluate(model, loaders["holdout"], criterion, device)
+        combined_m = evaluate(model, combined_loader, criterion, device)
         elapsed = time.perf_counter() - t0
 
         blr = optimizer.param_groups[0]["lr"]
         clr = optimizer.param_groups[-1]["lr"]
-        scheduler.step(v2_m["css"])
+        scheduler.step(combined_m["css"])   # ← step on combined V1+V2 CSS (more stable than V2-only)
         new_blr = optimizer.param_groups[0]["lr"]
         new_clr = optimizer.param_groups[-1]["lr"]
 
-        mean_v1_v2 = 0.5 * (v1_m["css"] + v2_m["css"])
-        harm_v1_v2 = (2 * max(0.0, v1_m["css"]) * max(0.0, v2_m["css"])) / (max(0.0, v1_m["css"]) + max(0.0, v2_m["css"])) if (v1_m["css"] > 0 and v2_m["css"] > 0) else 0.0
         v1_ret = v1_m["css"] / v1_ep0["css"] if v1_ep0["css"] > 0 else 0.0
 
         saved = []
@@ -465,11 +481,11 @@ def main():
             best_v2_ep = epoch
             save_checkpoint(best_v2_ckpt, model, epoch, v1_m, v2_m, train_m, anchor, cfg)
             saved.append("best_v2")
-        if harm_v1_v2 > best_joint_css:
-            best_joint_css = harm_v1_v2
-            best_joint_ep = epoch
-            save_checkpoint(best_joint_ckpt, model, epoch, v1_m, v2_m, train_m, anchor, cfg)
-            saved.append("best_joint")
+        if combined_m["css"] > best_combined_css:
+            best_combined_css = combined_m["css"]
+            best_combined_ep = epoch
+            save_checkpoint(best_combined_ckpt, model, epoch, v1_m, v2_m, train_m, anchor, cfg)
+            saved.append("best_combined")
         if epoch == int(cfg["epochs"]):
             save_checkpoint(last_ckpt, model, epoch, v1_m, v2_m, train_m, anchor, cfg)
             saved.append("last_epoch")
@@ -480,11 +496,16 @@ def main():
             f"EWC={train_m['ewc_loss']:.4f} (raw={train_m['raw_ewc_penalty']:.4f}) | "
             f"CSS={train_m['css']:.4f} Prec={train_m['precision']:.4f} Rec={train_m['recall']:.4f}"
         )
-        logger.info(format_metrics("V1 Retention", v1_m))
-        logger.info(format_metrics("V2 Holdout", v2_m))
-        logger.info(f"  Joint V1+V2     | Mean={mean_v1_v2:.4f} Harmonic={harm_v1_v2:.4f} V1_RetRatio={v1_ret:.3f}")
+        logger.info(format_metrics("V1 Retention  [track]", v1_m))
+        logger.info(format_metrics("V2 Holdout    [track]", v2_m))
+        logger.info(format_metrics("Combined V1+V2 [primary]", combined_m))
+        logger.info(f"  V1_RetRatio={v1_ret:.3f}")
         if saved:
-            logger.info(f"  [SAVED] {', '.join(saved)} (Best V2={best_v2_css:.4f}@ep{best_v2_ep}, Best Joint={best_joint_css:.4f}@ep{best_joint_ep})")
+            logger.info(
+                f"  [SAVED] {', '.join(saved)} "
+                f"(Best Combined={best_combined_css:.4f}@ep{best_combined_ep}, "
+                f"Best V2={best_v2_css:.4f}@ep{best_v2_ep})"
+            )
         if new_blr < blr or new_clr < clr:
             logger.info(f"  [LR DECAY] Backbone {blr:.2e} -> {new_blr:.2e} | Classifier {clr:.2e} -> {new_clr:.2e}")
 
@@ -492,12 +513,13 @@ def main():
             "epoch": epoch,
             "backbone_lr": blr,
             "classifier_lr": clr,
-            "mean_v1_v2_css": mean_v1_v2,
-            "harmonic_v1_v2_css": harm_v1_v2,
+            "combined_v1v2_css": combined_m["css"],
+            "combined_v1v2_auc": combined_m.get("roc_auc", float("nan")),
             "v1_retention_ratio": v1_ret,
             **{f"stage2_train_{k}": v for k, v in train_m.items()},
             **{f"v1_{k}": v for k, v in v1_m.items()},
             **{f"v2_{k}": v for k, v in v2_m.items()},
+            **{f"combined_{k}": v for k, v in combined_m.items()},
         }
         epoch_rows.append(row)
         write_csv(run_dir / "epoch_metrics.csv", epoch_rows)
@@ -507,22 +529,24 @@ def main():
                 "epoch": epoch,
                 "learning_rate/backbone": blr,
                 "learning_rate/classifier": clr,
-                "joint/mean_v1_v2_css": mean_v1_v2,
-                "joint/harmonic_v1_v2_css": harm_v1_v2,
-                "joint/v1_retention_ratio": v1_ret,
+                "v1_retention_ratio": v1_ret,
+                "combined_holdout/css": combined_m["css"],
+                "combined_holdout/roc_auc": combined_m.get("roc_auc", float("nan")),
                 **{f"stage2_train/{k}": v for k, v in train_m.items()},
                 **{f"v1_holdout/{k}": v for k, v in v1_m.items()},
                 **{f"v2_holdout/{k}": v for k, v in v2_m.items()},
+                **{f"combined_holdout/{k}": v for k, v in combined_m.items()},
             })
 
     logger.info("=" * 85)
-    logger.info("FINAL CHECKPOINT EVALUATIONS (V1, V2, and Untouched 8-Month Test Set)")
+    logger.info("FINAL CHECKPOINT EVALUATIONS (V1, V2, Combined V1+V2, and Untouched 8-Month Test Set)")
     final_rows = [
         {"checkpoint": "epoch0_stage1", "epoch": 0, "split": "v1_holdout", **v1_ep0},
         {"checkpoint": "epoch0_stage1", "epoch": 0, "split": "v2_holdout", **v2_ep0},
+        {"checkpoint": "epoch0_stage1", "epoch": 0, "split": "combined_v1v2", **combined_ep0},
         {"checkpoint": "epoch0_stage1", "epoch": 0, "split": "test", **test_ep0},
     ]
-    for label, path in [("best_v2", best_v2_ckpt), ("best_joint", best_joint_ckpt), ("last_epoch", last_ckpt)]:
+    for label, path in [("best_combined", best_combined_ckpt), ("best_v2", best_v2_ckpt), ("last_epoch", last_ckpt)]:
         if not path.is_file():
             continue
         ckpt = torch.load(path, map_location=device, weights_only=False)
@@ -530,20 +554,24 @@ def main():
         ep = ckpt["epoch"]
         v1_f = evaluate(model, v1_loader, criterion, device)
         v2_f = evaluate(model, loaders["holdout"], criterion, device)
+        combined_f = evaluate(model, combined_loader, criterion, device)
         test_f = evaluate(model, test_loader, criterion, device)
         logger.info(f"Checkpoint [{label}] (Epoch {ep}):")
         logger.info(format_metrics("V1 Holdout", v1_f))
         logger.info(format_metrics("V2 Holdout", v2_f))
+        logger.info(format_metrics("Combined V1+V2", combined_f))
         logger.info(format_metrics("Test (8m)", test_f))
         final_rows.extend([
             {"checkpoint": label, "epoch": ep, "split": "v1_holdout", **v1_f},
             {"checkpoint": label, "epoch": ep, "split": "v2_holdout", **v2_f},
+            {"checkpoint": label, "epoch": ep, "split": "combined_v1v2", **combined_f},
             {"checkpoint": label, "epoch": ep, "split": "test", **test_f},
         ])
         if run is not None:
             run.log({
                 **{f"final_{label}_v1/{k}": v for k, v in v1_f.items()},
                 **{f"final_{label}_v2/{k}": v for k, v in v2_f.items()},
+                **{f"final_{label}_combined/{k}": v for k, v in combined_f.items()},
                 **{f"final_{label}_test/{k}": v for k, v in test_f.items()},
             })
 
