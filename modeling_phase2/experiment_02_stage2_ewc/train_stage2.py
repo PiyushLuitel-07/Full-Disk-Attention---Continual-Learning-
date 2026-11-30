@@ -35,7 +35,7 @@ STAGE1_DIR = ROOT / "modeling_phase2" / "experiment_01_stage1_full_ft"
 sys.path[:0] = [str(HERE), str(STAGE1_DIR)]
 sys.path.append(str(ROOT / "modeling_phase1"))
 
-from dataloader import build_evaluation_loader, build_stage2_loaders  # noqa: E402
+from dataloader import IMAGENET_MEAN, IMAGENET_STD, build_evaluation_loader, build_stage2_loaders  # noqa: E402
 from diagnose_v2 import LOC_CSV, compute_roc_auc  # noqa: E402
 from evaluation import calculate_classification_metrics  # noqa: E402
 from ewc import ewc_penalty, move_ewc_anchor_to_device  # noqa: E402
