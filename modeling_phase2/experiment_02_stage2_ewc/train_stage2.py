@@ -1,10 +1,11 @@
 """Train Phase 2 Stage 2 MobileNetV3-Large with EWC from the Stage 1 anchor.
 
 Pipeline rules:
-- Checkpoint selection within a run: Best V2 (Stage2_holdout) CSS across epoch >= 1.
+- Checkpoint selection within a run: Best combined V1+V2 holdout CSS across epoch >= 1.
 - Hyperparameter / lambda tuning across runs: V1 + V2 (retention + adaptation).
 - Test set (test_2025_2026_8m.csv): Evaluated once at Epoch 0 (zero-shot) and on final
-  selected checkpoints; never used for tuning or checkpoint selection.
+  selected checkpoints; never used for tuning or checkpoint selection. Use --skip-test
+  during tuning to preserve the untouched final test set.
 """
 
 import argparse
@@ -82,6 +83,7 @@ def parse_args():
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--num-workers", type=int, default=None)
     parser.add_argument("--freeze-bn", action="store_true", help="Freeze BatchNorm running stats at Stage 1 values.")
+    parser.add_argument("--skip-test", action="store_true", help="Do not evaluate the untouched final test set.")
     parser.add_argument("--skip-wandb", action="store_true")
     parser.add_argument("--run-name", type=str, default=None)
     return parser.parse_args()
@@ -137,6 +139,7 @@ def resolve_config(base_config, anchor, args):
     if cfg["ewc_lambda"] < 0:
         raise ValueError("ewc_lambda must be non-negative.")
     cfg["train_csv"] = str(args.train_csv if args.train_csv is not None else STAGE2_TRAIN_CSV)
+    cfg["evaluate_test"] = not args.skip_test
     return cfg
 
 
@@ -364,7 +367,10 @@ def main():
             f"batch={cfg['replay_batch_size']} + Stage2 batch={loaders['stage2_batch_size']}"
         )
     v1_loader = build_evaluation_loader(STAGE1_HOLDOUT_CSV, IMAGE_DIR, cfg["batch_size"], cfg["num_workers"], mean=mean, std=std)
-    test_loader = build_evaluation_loader(TEST_CSV, IMAGE_DIR, cfg["batch_size"], cfg["num_workers"], mean=mean, std=std)
+    test_loader = (
+        build_evaluation_loader(TEST_CSV, IMAGE_DIR, cfg["batch_size"], cfg["num_workers"], mean=mean, std=std)
+        if cfg["evaluate_test"] else None
+    )
 
     # Combined V1+V2 holdout (professor's suggestion: use as primary checkpoint selection criterion).
     # V1 (7,900 neg: 43% NF, 17% B, 41% C) + V2 (1,497 neg: 98.5% C) → combined (9,397 neg: 36% NF, 14% B, 50% C).
@@ -435,7 +441,8 @@ def main():
     logger.info(f"Data: Stage2_train={len(loaders['targets']):,} (FL={fl_cnt:,}, NF={nf_cnt:,})"
                 + (f" [FL expanded 4x from {loaders['_fl_expanded_dataset'].n_fl_original:,} originals]"
                    if cfg["augmentation"] == "fl_expand_sep" else "")
-                + f" | V1={len(v1_loader.dataset):,} | V2={len(loaders['holdout'].dataset):,} | Test={len(test_loader.dataset):,}")
+                + f" | V1={len(v1_loader.dataset):,} | V2={len(loaders['holdout'].dataset):,}"
+                + (f" | Test={len(test_loader.dataset):,}" if test_loader is not None else " | Test=SKIPPED"))
     logger.info(f"Loss: {cfg['loss']} (NF={nf_w:.2f}, FL={fl_w:.4f}) | Epochs={cfg['epochs']}")
     logger.info("=" * 85)
 
@@ -443,18 +450,16 @@ def main():
     v1_ep0 = evaluate(model, v1_loader, criterion, device)
     v2_ep0 = evaluate(model, loaders["holdout"], criterion, device)
     combined_ep0 = evaluate(model, combined_loader, criterion, device)
-    test_ep0 = evaluate(model, test_loader, criterion, device)
+    test_ep0 = evaluate(model, test_loader, criterion, device) if test_loader is not None else None
     logger.info("Epoch 00 (Stage 1 Zero-Shot Baseline):")
     logger.info(format_metrics("V1 Holdout", v1_ep0))
     logger.info(format_metrics("V2 Holdout", v2_ep0))
     logger.info(format_metrics("Combined V1+V2", combined_ep0))
-    logger.info(format_metrics("Test (8m)", test_ep0))
+    if test_ep0 is not None:
+        logger.info(format_metrics("Test (8m)", test_ep0))
 
-    best_v2_ckpt = run_dir / "stage2_best_v2.pt"
     best_combined_ckpt = run_dir / "stage2_best_combined.pt"
     last_ckpt = run_dir / "stage2_last.pt"
-    best_v2_css = float("-inf")
-    best_v2_ep = 0
     best_combined_css = float("-inf")
     best_combined_ep = 0
     epoch_rows = []
@@ -476,11 +481,6 @@ def main():
         v1_ret = v1_m["css"] / v1_ep0["css"] if v1_ep0["css"] > 0 else 0.0
 
         saved = []
-        if v2_m["css"] > best_v2_css:
-            best_v2_css = v2_m["css"]
-            best_v2_ep = epoch
-            save_checkpoint(best_v2_ckpt, model, epoch, v1_m, v2_m, train_m, anchor, cfg)
-            saved.append("best_v2")
         if combined_m["css"] > best_combined_css:
             best_combined_css = combined_m["css"]
             best_combined_ep = epoch
@@ -503,8 +503,7 @@ def main():
         if saved:
             logger.info(
                 f"  [SAVED] {', '.join(saved)} "
-                f"(Best Combined={best_combined_css:.4f}@ep{best_combined_ep}, "
-                f"Best V2={best_v2_css:.4f}@ep{best_v2_ep})"
+                f"(Best Combined={best_combined_css:.4f}@ep{best_combined_ep})"
             )
         if new_blr < blr or new_clr < clr:
             logger.info(f"  [LR DECAY] Backbone {blr:.2e} -> {new_blr:.2e} | Classifier {clr:.2e} -> {new_clr:.2e}")
@@ -539,14 +538,15 @@ def main():
             })
 
     logger.info("=" * 85)
-    logger.info("FINAL CHECKPOINT EVALUATIONS (V1, V2, Combined V1+V2, and Untouched 8-Month Test Set)")
+    logger.info("FINAL CHECKPOINT EVALUATIONS (V1, V2, Combined V1+V2" + (", and Untouched 8-Month Test Set)" if test_loader is not None else ")"))
     final_rows = [
         {"checkpoint": "epoch0_stage1", "epoch": 0, "split": "v1_holdout", **v1_ep0},
         {"checkpoint": "epoch0_stage1", "epoch": 0, "split": "v2_holdout", **v2_ep0},
         {"checkpoint": "epoch0_stage1", "epoch": 0, "split": "combined_v1v2", **combined_ep0},
-        {"checkpoint": "epoch0_stage1", "epoch": 0, "split": "test", **test_ep0},
     ]
-    for label, path in [("best_combined", best_combined_ckpt), ("best_v2", best_v2_ckpt), ("last_epoch", last_ckpt)]:
+    if test_ep0 is not None:
+        final_rows.append({"checkpoint": "epoch0_stage1", "epoch": 0, "split": "test", **test_ep0})
+    for label, path in [("best_combined", best_combined_ckpt), ("last_epoch", last_ckpt)]:
         if not path.is_file():
             continue
         ckpt = torch.load(path, map_location=device, weights_only=False)
@@ -555,24 +555,26 @@ def main():
         v1_f = evaluate(model, v1_loader, criterion, device)
         v2_f = evaluate(model, loaders["holdout"], criterion, device)
         combined_f = evaluate(model, combined_loader, criterion, device)
-        test_f = evaluate(model, test_loader, criterion, device)
+        test_f = evaluate(model, test_loader, criterion, device) if test_loader is not None else None
         logger.info(f"Checkpoint [{label}] (Epoch {ep}):")
         logger.info(format_metrics("V1 Holdout", v1_f))
         logger.info(format_metrics("V2 Holdout", v2_f))
         logger.info(format_metrics("Combined V1+V2", combined_f))
-        logger.info(format_metrics("Test (8m)", test_f))
+        if test_f is not None:
+            logger.info(format_metrics("Test (8m)", test_f))
         final_rows.extend([
             {"checkpoint": label, "epoch": ep, "split": "v1_holdout", **v1_f},
             {"checkpoint": label, "epoch": ep, "split": "v2_holdout", **v2_f},
             {"checkpoint": label, "epoch": ep, "split": "combined_v1v2", **combined_f},
-            {"checkpoint": label, "epoch": ep, "split": "test", **test_f},
         ])
+        if test_f is not None:
+            final_rows.append({"checkpoint": label, "epoch": ep, "split": "test", **test_f})
         if run is not None:
             run.log({
                 **{f"final_{label}_v1/{k}": v for k, v in v1_f.items()},
                 **{f"final_{label}_v2/{k}": v for k, v in v2_f.items()},
                 **{f"final_{label}_combined/{k}": v for k, v in combined_f.items()},
-                **{f"final_{label}_test/{k}": v for k, v in test_f.items()},
+                **({f"final_{label}_test/{k}": v for k, v in test_f.items()} if test_f is not None else {}),
             })
 
     write_csv(run_dir / "final_metrics.csv", final_rows)
