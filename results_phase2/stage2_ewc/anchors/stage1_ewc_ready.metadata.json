@@ -1,0 +1,44 @@
+{
+  "augmentation": "none",
+  "batch_size": 4,
+  "class_counts": {
+    "FL": 8645,
+    "NF": 37992
+  },
+  "data_csv": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/data_labeling/data_labels/GOES_2010_2018_NOAA_2019_2026/CL_Labels_noaa_dates/Stage1_train.csv",
+  "estimator": "per_example_empirical_fisher_vmap",
+  "formula": "mean_i(square(gradient_i(negative_log_likelihood)))",
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "model_mode": "eval",
+  "normalization": "imagenet",
+  "num_workers": 8,
+  "phase": 2,
+  "samples": 46637,
+  "schema_version": 1,
+  "seconds": 995.0154984439723,
+  "source_checkpoint": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage1_full_ft/mobilenet_stage1_full_ft_20261127_141626_drop02_wd01_ep35/stage1_best_holdout.pt",
+  "source_checkpoint_sha256": "db2794f056cce4749ac0130d8a54aa395959c052dd347a600774641f562b3622",
+  "source_selected_epoch": 6,
+  "stage": 1,
+  "statistics": {
+    "max": 2538.02197265625,
+    "mean": 0.04598492383956909,
+    "p50": 1.8219827325083315e-05,
+    "p95": 0.005018847528845072,
+    "p99": 0.04610156640410423,
+    "parameter_elements": 4204594,
+    "parameter_tensors": 174,
+    "sum": 193347.9375,
+    "zero_fraction": 0.011039353907108307
+  },
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "uses_ground_truth_labels": true
+}
