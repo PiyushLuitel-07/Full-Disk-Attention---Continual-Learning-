@@ -43,9 +43,12 @@ STAGE2_TRAIN_CSV = LABELS_DIR / "Stage2_train.csv"
 DEFAULT_CHECKPOINT = (
     ROOT / "results_phase2" / "stage2_ewc" / "runs"
     / "mobilenet_stage2_ewc_20261202_105319_stage2_tune_lam50_replay8_e20"
-    / "stage2_best_combined.pt"
+    / "stage2_last.pt"
 )
-DEFAULT_OUTPUT = ROOT / "results_phase2" / "stage3_ewc" / "anchors" / "stage2_ewc_ready.pt"
+DEFAULT_OUTPUT = (
+    ROOT / "results_phase2" / "stage3_ewc" / "anchors"
+    / "stage2_mature_epoch20_ewc_ready.pt"
+)
 
 WANDB_ENTITY = "piyush-luitel-texas-christian-university"
 WANDB_PROJECT = "Full disk attention solar flare prediction with continual learning"
