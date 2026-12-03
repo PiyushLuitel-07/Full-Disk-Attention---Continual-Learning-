@@ -15,6 +15,7 @@ spec.loader.exec_module(stage1_dataloader)
 IMAGENET_MEAN = stage1_dataloader.IMAGENET_MEAN
 IMAGENET_STD = stage1_dataloader.IMAGENET_STD
 MagnetogramDataset = stage1_dataloader.MagnetogramDataset
+build_evaluation_loader = stage1_dataloader.build_evaluation_loader
 
 
 def loader(dataset, batch_size, workers, shuffle=False, drop_last=False):
