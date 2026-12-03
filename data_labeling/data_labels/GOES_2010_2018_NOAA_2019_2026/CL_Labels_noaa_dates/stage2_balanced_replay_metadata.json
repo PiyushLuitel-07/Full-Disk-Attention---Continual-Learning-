@@ -1,0 +1,13 @@
+{
+  "stage": "Stage2",
+  "source_training_csv": "/Users/piyushluitel/Desktop/PhD/Research/Full-Disk-Attention---Continual-Learning-/data_labeling/data_labels/GOES_2010_2018_NOAA_2019_2026/CL_Labels_noaa_dates/Stage2_train.csv",
+  "source_fl_replay_csv": "/Users/piyushluitel/Desktop/PhD/Research/Full-Disk-Attention---Continual-Learning-/data_labeling/data_labels/GOES_2010_2018_NOAA_2019_2026/CL_Labels_noaa_dates/stage2_fl_replay.csv",
+  "augmentation": "none",
+  "temporal_thinning_hours": 6,
+  "total_replay_samples": 1314,
+  "flare_samples": 657,
+  "nonflare_samples": 657,
+  "c_class_nonflare_samples": 526,
+  "quiet_a_b_nonflare_samples": 131,
+  "c_negative_fraction": 0.8
+}

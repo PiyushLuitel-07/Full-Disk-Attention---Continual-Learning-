@@ -1,0 +1,10 @@
+{
+  "source_csv": "/Users/piyushluitel/Desktop/PhD/Research/Full-Disk-Attention---Continual-Learning-/data_labeling/data_labels/GOES_2010_2018_NOAA_2019_2026/CL_Labels_noaa_dates/Stage2_train.csv",
+  "selection": "Stage2_train rows with goes_class == 1 only",
+  "augmentation": "none",
+  "temporal_thinning_hours": 6,
+  "source_fl_images": 3781,
+  "replay_fl_images": 657,
+  "removed_near_duplicates": 3124,
+  "all_labels_are_fl": true
+}
