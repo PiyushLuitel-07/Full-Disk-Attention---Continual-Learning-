@@ -1,0 +1,315 @@
+"""Train Stage 3 from a cumulative Stage 1+2 EWC anchor with balanced replay.
+
+The first pilot uses 56 current Stage 3 images, 4 balanced Stage 1 replay
+images, and 4 balanced Stage 2 replay images in every 64-image update.  The
+official checkpoint criterion is CSS on the direct concatenation of V1+V2+V3.
+The final chronological test is opt-in and is never used for selection.
+"""
+
+import argparse
+import csv
+import itertools
+import json
+import logging
+import math
+import random
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+import torch
+import wandb
+from torch import nn
+from torch.nn.modules.batchnorm import _BatchNorm
+from torch.optim import AdamW
+from torch.optim.lr_scheduler import ReduceLROnPlateau
+from torch.utils.data import ConcatDataset
+
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+STAGE1_DIR = ROOT / "modeling_phase2" / "experiment_01_stage1_full_ft"
+STAGE2_DIR = ROOT / "modeling_phase2" / "experiment_02_stage2_ewc"
+sys.path[:0] = [str(HERE), str(STAGE1_DIR), str(STAGE2_DIR), str(ROOT / "modeling_phase1")]
+
+from dataloader import IMAGENET_MEAN, IMAGENET_STD, dataset, loader, build_stage3_loaders  # noqa: E402
+from diagnose_v2 import compute_roc_auc  # noqa: E402
+from evaluation import calculate_classification_metrics  # noqa: E402
+from ewc import move_ewc_anchor_to_device  # noqa: E402
+from model import build_model  # noqa: E402
+from stage3_config import (  # noqa: E402
+    CONFIG, DEFAULT_ANCHOR, IMAGE_DIR, RESULTS_DIR, STAGE1_HOLDOUT_CSV,
+    STAGE2_HOLDOUT_CSV, STAGE3_HOLDOUT_CSV, STAGE3_TRAIN_CSV,
+    STAGE1_REPLAY_CSV, STAGE2_REPLAY_CSV, TEST_CSV, WANDB_ENTITY, WANDB_PROJECT, WANDB_TAGS,
+)
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--anchor", type=Path, default=DEFAULT_ANCHOR)
+    parser.add_argument("--stage1-replay-csv", type=Path, default=STAGE1_REPLAY_CSV)
+    parser.add_argument("--stage2-replay-csv", type=Path, default=STAGE2_REPLAY_CSV)
+    parser.add_argument("--stage1-replay-batch-size", type=int, default=None)
+    parser.add_argument("--stage2-replay-batch-size", type=int, default=None)
+    parser.add_argument("--ewc-lambda-stage1", type=float, default=None)
+    parser.add_argument("--ewc-lambda-stage2", type=float, default=None)
+    parser.add_argument("--backbone-lr", type=float, default=None)
+    parser.add_argument("--classifier-lr", type=float, default=None)
+    parser.add_argument("--weight-decay", type=float, default=None)
+    parser.add_argument("--epochs", type=int, default=None)
+    parser.add_argument("--batch-size", type=int, default=None)
+    parser.add_argument("--scheduler-patience", type=int, default=None)
+    parser.add_argument("--scheduler-factor", type=float, default=None)
+    parser.add_argument("--seed", type=int, default=None)
+    parser.add_argument("--num-workers", type=int, default=None)
+    parser.add_argument("--adapt-bn", action="store_true", help="Update BatchNorm running statistics.")
+    parser.add_argument("--evaluate-test", action="store_true", help="Evaluate untouched final test; never use during tuning.")
+    parser.add_argument("--skip-wandb", action="store_true")
+    parser.add_argument("--run-name", type=str, default=None)
+    return parser.parse_args()
+
+
+def config_from(anchor, args):
+    cfg = dict(CONFIG)
+    source = anchor.get("source_stage2_config", anchor.get("source_stage1_config", {}))
+    for key in ("model", "classifier_hidden_dim", "dropout", "bn_momentum", "freeze_backbone", "trainable_backbone_blocks", "image_size", "normalization"):
+        if key in source:
+            cfg[key] = source[key]
+    cfg["mean"] = list(source.get("mean", IMAGENET_MEAN))
+    cfg["std"] = list(source.get("std", IMAGENET_STD))
+    for key, value in {
+        "stage1_replay_batch_size": args.stage1_replay_batch_size,
+        "stage2_replay_batch_size": args.stage2_replay_batch_size,
+        "ewc_lambda_stage1": args.ewc_lambda_stage1,
+        "ewc_lambda_stage2": args.ewc_lambda_stage2,
+        "backbone_learning_rate": args.backbone_lr,
+        "classifier_learning_rate": args.classifier_lr,
+        "weight_decay": args.weight_decay,
+        "epochs": args.epochs,
+        "batch_size": args.batch_size,
+        "scheduler_patience": args.scheduler_patience,
+        "scheduler_factor": args.scheduler_factor,
+        "random_seed": args.seed,
+        "num_workers": args.num_workers,
+    }.items():
+        if value is not None:
+            cfg[key] = value
+    cfg["adapt_batchnorm_running_stats"] = bool(args.adapt_bn)
+    cfg["evaluate_test"] = bool(args.evaluate_test)
+    cfg["stage1_replay_csv"] = str(args.stage1_replay_csv)
+    cfg["stage2_replay_csv"] = str(args.stage2_replay_csv)
+    if min(cfg["ewc_lambda_stage1"], cfg["ewc_lambda_stage2"]) < 0:
+        raise ValueError("EWC lambdas must be nonnegative.")
+    return cfg
+
+
+def setup_logger(path):
+    logger = logging.getLogger("phase2_stage3_ewc")
+    logger.setLevel(logging.INFO)
+    logger.handlers.clear()
+    formatter = logging.Formatter("%(asctime)s | %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
+    for handler in (logging.FileHandler(path, encoding="utf-8"), logging.StreamHandler(sys.stdout)):
+        handler.setFormatter(formatter)
+        logger.addHandler(handler)
+    return logger
+
+
+def rates(metrics):
+    total = metrics["tp"] + metrics["tn"] + metrics["fp"] + metrics["fn"]
+    negatives = metrics["tn"] + metrics["fp"]
+    metrics["predicted_fl_rate"] = (metrics["tp"] + metrics["fp"]) / total if total else 0.0
+    metrics["false_positive_rate"] = metrics["fp"] / negatives if negatives else 0.0
+    return metrics
+
+
+def evaluate(model, data_loader, criterion, device):
+    model.eval()
+    loss_sum, predictions, probabilities, targets = 0.0, [], [], []
+    with torch.no_grad():
+        for images, labels in data_loader:
+            images, labels = images.to(device, non_blocking=True), labels.to(device, non_blocking=True)
+            logits = model(images)
+            loss_sum += criterion(logits, labels).item() * len(labels)
+            predictions.extend(logits.argmax(1).cpu().tolist())
+            probabilities.extend(torch.softmax(logits, 1)[:, 1].cpu().tolist())
+            targets.extend(labels.cpu().tolist())
+    metrics = rates(calculate_classification_metrics(predictions, targets))
+    metrics.update(loss=loss_sum / len(targets), roc_auc=compute_roc_auc(probabilities, targets))
+    return metrics
+
+
+def ewc_terms(model, anchors):
+    parameters = {name: parameter for name, parameter in model.named_parameters() if parameter.requires_grad}
+    values = {}
+    for anchor in anchors:
+        penalty = next(iter(parameters.values())).new_zeros(())
+        if set(anchor["fisher"]) != set(parameters):
+            raise ValueError("EWC parameter names do not match the Stage 3 model.")
+        for name, parameter in parameters.items():
+            penalty += (anchor["fisher"][name] * (parameter - anchor["parameters"][name]).square()).sum()
+        values[anchor["stage"]] = penalty
+    return values
+
+
+def train_epoch(model, loaders, criterion, optimizer, anchors, cfg, device):
+    model.train()
+    if not cfg["adapt_batchnorm_running_stats"]:
+        for module in model.modules():
+            if isinstance(module, _BatchNorm):
+                module.eval()
+    r1_iter, r2_iter = itertools.cycle(loaders["stage1_replay"]), itertools.cycle(loaders["stage2_replay"])
+    sums = {key: 0.0 for key in ("loss", "classification_loss", "ewc_stage1_loss", "ewc_stage2_loss")}
+    count, predictions, targets = 0, [], []
+    for images, labels in loaders["stage3_train"]:
+        r1_images, r1_labels = next(r1_iter)
+        r2_images, r2_labels = next(r2_iter)
+        images = torch.cat([images, r1_images, r2_images]).to(device, non_blocking=True)
+        labels = torch.cat([labels, r1_labels, r2_labels]).to(device, non_blocking=True)
+        optimizer.zero_grad(set_to_none=True)
+        logits = model(images)
+        classification_loss = criterion(logits, labels)
+        raw = ewc_terms(model, anchors)
+        ewc1 = 0.5 * cfg["ewc_lambda_stage1"] * raw[1]
+        ewc2 = 0.5 * cfg["ewc_lambda_stage2"] * raw[2]
+        loss = classification_loss + ewc1 + ewc2
+        if not torch.isfinite(loss):
+            raise FloatingPointError("Non-finite Stage 3 loss.")
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), cfg["max_gradient_norm"])
+        optimizer.step()
+        batch_size = len(labels)
+        count += batch_size
+        sums["loss"] += loss.detach().item() * batch_size
+        sums["classification_loss"] += classification_loss.detach().item() * batch_size
+        sums["ewc_stage1_loss"] += ewc1.detach().item() * batch_size
+        sums["ewc_stage2_loss"] += ewc2.detach().item() * batch_size
+        predictions.extend(logits.argmax(1).detach().cpu().tolist())
+        targets.extend(labels.cpu().tolist())
+    metrics = rates(calculate_classification_metrics(predictions, targets))
+    metrics.update({key: value / count for key, value in sums.items()})
+    return metrics
+
+
+def optimizer_for(model, cfg):
+    groups = {(part, decay): [] for part in ("backbone", "classifier") for decay in (0, 1)}
+    for name, parameter in model.named_parameters():
+        if parameter.requires_grad:
+            part = "classifier" if name.startswith("classifier.") else "backbone"
+            decay = int(not (name.endswith(".bias") or parameter.ndim == 1))
+            groups[part, decay].append(parameter)
+    rates_by_part = {"backbone": cfg["backbone_learning_rate"], "classifier": cfg["classifier_learning_rate"]}
+    return AdamW([
+        {"params": groups[part, decay], "lr": rates_by_part[part], "weight_decay": cfg["weight_decay"] if decay else 0.0}
+        for part in ("backbone", "classifier") for decay in (1, 0) if groups[part, decay]
+    ])
+
+
+def save(path, model, epoch, metrics, anchor, cfg):
+    torch.save({
+        "completed_stage": 3,
+        "architecture": "mobilenet_v3_large",
+        "epoch": epoch,
+        "model_state_dict": model.state_dict(),
+        "metrics": metrics,
+        "config": cfg,
+        "ewc_history": anchor["ewc_history"],
+    }, path)
+
+
+def write_csv(path, rows):
+    with path.open("w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def log_metrics(logger, name, metrics):
+    logger.info(
+        f"  {name:<24} | CSS={metrics['css']:.4f} AUC={metrics['roc_auc']:.4f} "
+        f"TSS={metrics['tss']:.4f} HSS={metrics['hss']:.4f} "
+        f"Rec={metrics['recall']:.4f} FPR={metrics['false_positive_rate']:.4f}"
+    )
+
+
+def main():
+    args = parse_args()
+    required = [args.anchor, args.stage1_replay_csv, args.stage2_replay_csv, STAGE3_TRAIN_CSV, STAGE1_HOLDOUT_CSV, STAGE2_HOLDOUT_CSV, STAGE3_HOLDOUT_CSV]
+    missing = [str(path) for path in required if not Path(path).is_file()]
+    if missing:
+        raise FileNotFoundError("Missing required files:\n" + "\n".join(missing))
+    anchor = torch.load(args.anchor, map_location="cpu", weights_only=False)
+    if anchor.get("completed_stage") != 2 or [x["stage"] for x in anchor.get("ewc_history", [])] != [1, 2]:
+        raise ValueError("Anchor must contain ordered Stage 1 and Stage 2 EWC history.")
+    cfg = config_from(anchor, args)
+    random.seed(cfg["random_seed"]); torch.manual_seed(cfg["random_seed"]); torch.cuda.manual_seed_all(cfg["random_seed"])
+    device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    if device.type == "cuda": torch.cuda.set_device(0)
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    suffix = f"_{args.run_name}" if args.run_name else "_pilot"
+    run_dir = RESULTS_DIR / f"mobilenet_stage3_ewc_{stamp}{suffix}"
+    run_dir.mkdir(parents=True, exist_ok=False)
+    logger = setup_logger(run_dir / "training.log")
+    mean, std = tuple(cfg["mean"]), tuple(cfg["std"])
+    loaders = build_stage3_loaders(cfg, IMAGE_DIR, STAGE3_TRAIN_CSV, args.stage1_replay_csv, args.stage2_replay_csv, mean, std)
+    v1 = loader(dataset(STAGE1_HOLDOUT_CSV, IMAGE_DIR, mean, std), cfg["batch_size"], cfg["num_workers"])
+    v2 = loader(dataset(STAGE2_HOLDOUT_CSV, IMAGE_DIR, mean, std), cfg["batch_size"], cfg["num_workers"])
+    v3 = loader(dataset(STAGE3_HOLDOUT_CSV, IMAGE_DIR, mean, std), cfg["batch_size"], cfg["num_workers"])
+    combined = loader(ConcatDataset([v1.dataset, v2.dataset, v3.dataset]), cfg["batch_size"], cfg["num_workers"])
+    test = loader(dataset(TEST_CSV, IMAGE_DIR, mean, std), cfg["batch_size"], cfg["num_workers"]) if cfg["evaluate_test"] else None
+    model = build_model(pretrained=False, freeze_backbone=bool(cfg.get("freeze_backbone", False)), trainable_backbone_blocks=int(cfg.get("trainable_backbone_blocks", 2)), hidden_dim=int(cfg.get("classifier_hidden_dim", 1280)), dropout=float(cfg.get("dropout", 0.2)), bn_momentum=cfg.get("bn_momentum", 0.1)).to(device)
+    model.load_state_dict(anchor["model_state_dict"], strict=True)
+    anchors = [move_ewc_anchor_to_device(item, device) for item in anchor["ewc_history"]]
+    criterion = nn.CrossEntropyLoss()
+    optimizer = optimizer_for(model, cfg)
+    scheduler = ReduceLROnPlateau(optimizer, mode="max", factor=cfg["scheduler_factor"], patience=cfg["scheduler_patience"])
+    (run_dir / "config.json").write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+    run = None
+    if not args.skip_wandb:
+        run = wandb.init(entity=WANDB_ENTITY, project=WANDB_PROJECT, name=run_dir.name, dir=str(run_dir), tags=WANDB_TAGS, config=cfg)
+        run.define_metric("epoch")
+        for group in ("stage3_train", "v1", "v2", "v3", "combined"): run.define_metric(f"{group}/*", step_metric="epoch")
+    logger.info(f"Stage 3 run: {run_dir}")
+    logger.info(f"Anchor: {args.anchor} | EWC lambdas: S1={cfg['ewc_lambda_stage1']:g}, S2={cfg['ewc_lambda_stage2']:g}")
+    logger.info(f"Mixed batch: Stage3={loaders['stage3_batch_size']} | S1 replay={cfg['stage1_replay_batch_size']} | S2 replay={cfg['stage2_replay_batch_size']} | total={cfg['batch_size']}")
+    logger.info(f"BN running stats: {'adapt' if cfg['adapt_batchnorm_running_stats'] else 'frozen'} | Test: {'ENABLED' if test else 'SKIPPED'}")
+    ep0 = {"v1": evaluate(model, v1, criterion, device), "v2": evaluate(model, v2, criterion, device), "v3": evaluate(model, v3, criterion, device), "combined": evaluate(model, combined, criterion, device)}
+    logger.info("Epoch 00 (Stage 2 mature zero-shot):")
+    for name, metrics in ep0.items(): log_metrics(logger, name.upper(), metrics)
+    best_css, rows = float("-inf"), []
+    best_path, last_path = run_dir / "stage3_best_combined.pt", run_dir / "stage3_last.pt"
+    for epoch in range(1, cfg["epochs"] + 1):
+        started = time.perf_counter()
+        online = train_epoch(model, loaders, criterion, optimizer, anchors, cfg, device)
+        metrics = {"stage3_train": evaluate(model, loaders["stage3_train_eval"], criterion, device), "v1": evaluate(model, v1, criterion, device), "v2": evaluate(model, v2, criterion, device), "v3": evaluate(model, v3, criterion, device), "combined": evaluate(model, combined, criterion, device)}
+        scheduler.step(metrics["combined"]["css"])
+        saved = []
+        if metrics["combined"]["css"] > best_css:
+            best_css = metrics["combined"]["css"]
+            save(best_path, model, epoch, metrics, anchor, cfg); saved.append("best_combined")
+        if epoch == cfg["epochs"]:
+            save(last_path, model, epoch, metrics, anchor, cfg); saved.append("last_epoch")
+        logger.info(f"Epoch {epoch:02d}/{cfg['epochs']} | time={time.perf_counter()-started:.1f}s | online loss={online['loss']:.4f} CE={online['classification_loss']:.4f} EWC1={online['ewc_stage1_loss']:.4f} EWC2={online['ewc_stage2_loss']:.4f}")
+        for name, value in metrics.items(): log_metrics(logger, name.upper() + (" [PRIMARY]" if name == "combined" else ""), value)
+        if saved: logger.info(f"  [SAVED] {', '.join(saved)} | best combined CSS={best_css:.4f}")
+        row = {"epoch": epoch, **{f"online_{k}": v for k, v in online.items()}}
+        for name, value in metrics.items(): row.update({f"{name}_{k}": v for k, v in value.items()})
+        rows.append(row); write_csv(run_dir / "epoch_metrics.csv", rows)
+        if run is not None:
+            payload = {"epoch": epoch, **{f"online/{k}": v for k, v in online.items()}}
+            for name, value in metrics.items(): payload.update({f"{name}/{k}": v for k, v in value.items()})
+            run.log(payload)
+    final_rows = []
+    checkpoints = [("epoch0_stage2", 0, None), ("best_combined", None, best_path), ("last_epoch", None, last_path)]
+    for name, epoch, path in checkpoints:
+        if path is not None:
+            state = torch.load(path, map_location=device, weights_only=False); model.load_state_dict(state["model_state_dict"]); epoch = state["epoch"]
+        all_metrics = {"v1": evaluate(model, v1, criterion, device), "v2": evaluate(model, v2, criterion, device), "v3": evaluate(model, v3, criterion, device), "combined_v1v2v3": evaluate(model, combined, criterion, device)}
+        if test is not None: all_metrics["test"] = evaluate(model, test, criterion, device)
+        for split, value in all_metrics.items(): final_rows.append({"checkpoint": name, "epoch": epoch, "split": split, **value})
+    write_csv(run_dir / "final_metrics.csv", final_rows)
+    if run is not None: run.finish()
+
+
+if __name__ == "__main__":
+    main()
