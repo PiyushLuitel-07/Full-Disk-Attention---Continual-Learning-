@@ -248,6 +248,7 @@ def parse_args():
     parser.add_argument("--scheduler-factor", type=float, default=None)
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--num-workers", type=int, default=None)
+    parser.add_argument("--temporal-stack", action="store_true", help="Stack (t-12h, t-6h, t) frames into 3 channels.")
     parser.add_argument("--run-name", type=str, default=None, help="Optional custom suffix for run dir & W&B run name")
     return parser.parse_args()
 
@@ -255,6 +256,8 @@ def parse_args():
 def apply_cli_overrides(base_config, args):
     """Apply CLI overrides to a copy of CONFIG."""
     cfg = dict(base_config)
+    if args.temporal_stack:
+        cfg["temporal_stack"] = True
     direct_map = {
         "sampling": args.sampling,
         "augmentation": args.augmentation,
@@ -330,6 +333,7 @@ def main():
     std = tuple(config["std"])
     sampling = config.get("sampling", "full_training_data")
 
+    temporal_stack = bool(config.get("temporal_stack", False))
     loaders = build_loaders(
         TRAIN_CSV,
         HOLDOUT_CSV,
@@ -341,6 +345,7 @@ def main():
         std=std,
         augmentation=config.get("augmentation", "none"),
         sampling=sampling,
+        temporal_stack=temporal_stack,
     )
     test_loader = build_evaluation_loader(
         TEST_CSV,
@@ -349,6 +354,7 @@ def main():
         num_workers=int(config["num_workers"]),
         mean=mean,
         std=std,
+        temporal_stack=temporal_stack,
     )
 
     model = build_model(

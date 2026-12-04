@@ -1,5 +1,6 @@
 """Data loading for Phase 2 Experiment 1 (Stage 1 full fine-tuning)."""
 
+import datetime as dt
 import random
 from pathlib import Path
 
@@ -18,12 +19,15 @@ IMAGENET_STD = (0.229, 0.224, 0.225)
 class MagnetogramDataset(Dataset):
     """Load 512x512 magnetograms and their binary targets."""
 
-    def __init__(self, csv_file, image_directory, mean=IMAGENET_MEAN, std=IMAGENET_STD, augmentation="none"):
+    def __init__(self, csv_file, image_directory, mean=IMAGENET_MEAN, std=IMAGENET_STD, augmentation="none", temporal_stack=False):
         rows = pd.read_csv(csv_file)
-        self.paths = [Path(image_directory) / value for value in rows["label"]]
+        self.image_directory = Path(image_directory)
+        self.rel_paths = rows["label"].tolist()
+        self.paths = [self.image_directory / value for value in self.rel_paths]
         self.targets = rows["goes_class"].astype(int).tolist()
         self.mean = tuple(mean)
         self.std = tuple(std)
+        self.temporal_stack = bool(temporal_stack)
         if isinstance(augmentation, bool):
             augmentation = "both_flip_rot5" if augmentation else "none"
         self.augmentation = augmentation
@@ -40,14 +44,34 @@ class MagnetogramDataset(Dataset):
     def __len__(self):
         return len(self.paths)
 
+    def _temporal_paths(self, rel_path, current_path):
+        """Return (t-12h, t-6h, t) paths, falling back to current_path if missing."""
+        ts_str = rel_path.split("HMI.m")[1].split(".jpg")[0]
+        t_cur = dt.datetime.strptime(ts_str, "%Y.%m.%d_%H.%M.%S")
+        out = []
+        for h in (12, 6):
+            t_prev = t_cur - dt.timedelta(hours=h)
+            rel_prev = f"{t_prev:%Y/%m/%d}/HMI.m{t_prev:%Y.%m.%d_%H.%M.%S}.jpg"
+            p_prev = self.image_directory / rel_prev
+            out.append(p_prev if p_prev.is_file() else current_path)
+        out.append(current_path)
+        return out
+
     def __getitem__(self, index):
-        with Image.open(self.paths[index]) as opened_image:
-            image = opened_image.convert("L")
-            if self.augment is not None and (
-                self.augmentation != "fl_flip_rot5" or self.targets[index] == 1
-            ):
-                image = self.augment(image)
-            tensor = TF.to_tensor(image).repeat(3, 1, 1)
+        if self.temporal_stack:
+            chans = []
+            for p in self._temporal_paths(self.rel_paths[index], self.paths[index]):
+                with Image.open(p) as opened_image:
+                    chans.append(TF.to_tensor(opened_image.convert("L")))
+            tensor = torch.cat(chans, dim=0)
+        else:
+            with Image.open(self.paths[index]) as opened_image:
+                image = opened_image.convert("L")
+                if self.augment is not None and (
+                    self.augmentation != "fl_flip_rot5" or self.targets[index] == 1
+                ):
+                    image = self.augment(image)
+                tensor = TF.to_tensor(image).repeat(3, 1, 1)
 
         tensor = TF.normalize(tensor, self.mean, self.std)
         target = torch.tensor(self.targets[index], dtype=torch.long)
@@ -129,10 +153,11 @@ def build_loaders(
     std=IMAGENET_STD,
     augmentation="none",
     sampling="full_training_data",
+    temporal_stack=False,
 ):
     """Build training and holdout loaders for full_training_data or cyclic_balanced sampling."""
-    train_data = MagnetogramDataset(train_csv, image_directory, mean=mean, std=std, augmentation=augmentation)
-    holdout_data = MagnetogramDataset(holdout_csv, image_directory, mean=mean, std=std)
+    train_data = MagnetogramDataset(train_csv, image_directory, mean=mean, std=std, augmentation=augmentation, temporal_stack=temporal_stack)
+    holdout_data = MagnetogramDataset(holdout_csv, image_directory, mean=mean, std=std, temporal_stack=temporal_stack)
 
     if sampling == "cyclic_balanced":
         balanced_sampler = CyclicBalancedSampler(train_data.targets, seed=seed)
@@ -160,7 +185,8 @@ def build_evaluation_loader(
     num_workers=8,
     mean=IMAGENET_MEAN,
     std=IMAGENET_STD,
+    temporal_stack=False,
 ):
     """Build an evaluation DataLoader for validation or test splits."""
-    dataset = MagnetogramDataset(csv_file, image_directory, mean=mean, std=std)
+    dataset = MagnetogramDataset(csv_file, image_directory, mean=mean, std=std, temporal_stack=temporal_stack)
     return _loader(dataset, batch_size, num_workers)
