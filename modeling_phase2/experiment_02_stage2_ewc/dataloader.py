@@ -103,7 +103,7 @@ def build_stage2_loaders(train_csv, holdout_csv, image_dir, cfg, mean, std):
       - Replay loader always uses MagnetogramDataset with augmentation="none".
     Otherwise falls back to build_loaders (original behaviour).
     """
-    use_replay = cfg.get("replay_csv") is not None
+    use_replay = cfg.get("replay_csv") is not None and int(cfg.get("replay_batch_size", 0)) > 0
     s2_batch_size = (
         max(1, int(cfg["batch_size"]) - int(cfg["replay_batch_size"]))
         if use_replay else int(cfg["batch_size"])

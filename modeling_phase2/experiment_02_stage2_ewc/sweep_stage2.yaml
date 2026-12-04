@@ -1,0 +1,31 @@
+program: modeling_phase2/experiment_02_stage2_ewc/train_stage2.py
+method: bayes
+metric:
+  name: combined_holdout/css
+  goal: maximize
+parameters:
+  ewc-lambda:
+    values: [0, 10, 25, 50, 100, 200, 250,300, 400, 500]
+  replay-csv:
+    values:
+      - data_labeling/data_labels/GOES_2010_2018_NOAA_2019_2026/CL_Labels_noaa_dates/stage1_balanced_replay.csv
+      - data_labeling/data_labels/GOES_2010_2018_NOAA_2019_2026/CL_Labels_noaa_dates/stage1_fl_replay.csv
+  replay-batch-size:
+    values: [0, 4, 8, 12]
+command:
+  - .venv/bin/python
+  - ${program}
+  - --loss
+  - ordinary_cross_entropy
+  - --freeze-bn
+  - --augmentation
+  - fl_expand_sep
+  - --backbone-lr
+  - "2e-6"
+  - --classifier-lr
+  - "1.5e-5"
+  - --weight-decay
+  - "0.1"
+  - --epochs
+  - "35"
+  - ${args}
