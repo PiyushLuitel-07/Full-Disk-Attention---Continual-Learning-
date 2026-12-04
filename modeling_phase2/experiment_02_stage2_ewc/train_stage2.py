@@ -451,15 +451,20 @@ def main():
     v2_ep0 = evaluate(model, loaders["holdout"], criterion, device)
     combined_ep0 = evaluate(model, combined_loader, criterion, device)
     test_ep0 = evaluate(model, test_loader, criterion, device) if test_loader is not None else None
+    macro_ep0 = 0.5 * (v1_ep0["css"] + v2_ep0["css"])
     logger.info("Epoch 00 (Stage 1 Zero-Shot Baseline):")
     logger.info(format_metrics("V1 Holdout", v1_ep0))
     logger.info(format_metrics("V2 Holdout", v2_ep0))
     logger.info(format_metrics("Combined V1+V2", combined_ep0))
+    logger.info(f"  Macro Avg V1+V2 | CSS={macro_ep0:.4f}")
     if test_ep0 is not None:
         logger.info(format_metrics("Test (8m)", test_ep0))
 
+    best_macro_ckpt = run_dir / "stage2_best_macro.pt"
     best_combined_ckpt = run_dir / "stage2_best_combined.pt"
     last_ckpt = run_dir / "stage2_last.pt"
+    best_macro_css = float("-inf")
+    best_macro_ep = 0
     best_combined_css = float("-inf")
     best_combined_ep = 0
     epoch_rows = []
@@ -472,15 +477,21 @@ def main():
         combined_m = evaluate(model, combined_loader, criterion, device)
         elapsed = time.perf_counter() - t0
 
+        macro_v1_v2 = 0.5 * (v1_m["css"] + v2_m["css"])
         blr = optimizer.param_groups[0]["lr"]
         clr = optimizer.param_groups[-1]["lr"]
-        scheduler.step(combined_m["css"])   # ← step on combined V1+V2 CSS (more stable than V2-only)
+        scheduler.step(macro_v1_v2)   # ← step on Macro-CSS (equal weight to V1 & V2)
         new_blr = optimizer.param_groups[0]["lr"]
         new_clr = optimizer.param_groups[-1]["lr"]
 
         v1_ret = v1_m["css"] / v1_ep0["css"] if v1_ep0["css"] > 0 else 0.0
 
         saved = []
+        if macro_v1_v2 > best_macro_css:
+            best_macro_css = macro_v1_v2
+            best_macro_ep = epoch
+            save_checkpoint(best_macro_ckpt, model, epoch, v1_m, v2_m, train_m, anchor, cfg)
+            saved.append("best_macro")
         if combined_m["css"] > best_combined_css:
             best_combined_css = combined_m["css"]
             best_combined_ep = epoch
@@ -498,12 +509,12 @@ def main():
         )
         logger.info(format_metrics("V1 Retention  [track]", v1_m))
         logger.info(format_metrics("V2 Holdout    [track]", v2_m))
-        logger.info(format_metrics("Combined V1+V2 [primary]", combined_m))
-        logger.info(f"  V1_RetRatio={v1_ret:.3f}")
+        logger.info(format_metrics("Combined V1+V2 [track]", combined_m))
+        logger.info(f"  Macro Avg V1+V2 [primary] | CSS={macro_v1_v2:.4f} | V1_RetRatio={v1_ret:.3f}")
         if saved:
             logger.info(
                 f"  [SAVED] {', '.join(saved)} "
-                f"(Best Combined={best_combined_css:.4f}@ep{best_combined_ep})"
+                f"(Best Macro={best_macro_css:.4f}@ep{best_macro_ep}, Best Combined={best_combined_css:.4f}@ep{best_combined_ep})"
             )
         if new_blr < blr or new_clr < clr:
             logger.info(f"  [LR DECAY] Backbone {blr:.2e} -> {new_blr:.2e} | Classifier {clr:.2e} -> {new_clr:.2e}")
@@ -512,6 +523,7 @@ def main():
             "epoch": epoch,
             "backbone_lr": blr,
             "classifier_lr": clr,
+            "macro_v1_v2_css": macro_v1_v2,
             "combined_v1v2_css": combined_m["css"],
             "combined_v1v2_auc": combined_m.get("roc_auc", float("nan")),
             "v1_retention_ratio": v1_ret,
@@ -529,6 +541,7 @@ def main():
                 "learning_rate/backbone": blr,
                 "learning_rate/classifier": clr,
                 "v1_retention_ratio": v1_ret,
+                "macro_holdout/css": macro_v1_v2,
                 "combined_holdout/css": combined_m["css"],
                 "combined_holdout/roc_auc": combined_m.get("roc_auc", float("nan")),
                 **{f"stage2_train/{k}": v for k, v in train_m.items()},
@@ -546,7 +559,7 @@ def main():
     ]
     if test_ep0 is not None:
         final_rows.append({"checkpoint": "epoch0_stage1", "epoch": 0, "split": "test", **test_ep0})
-    for label, path in [("best_combined", best_combined_ckpt), ("last_epoch", last_ckpt)]:
+    for label, path in [("best_macro", best_macro_ckpt), ("best_combined", best_combined_ckpt), ("last_epoch", last_ckpt)]:
         if not path.is_file():
             continue
         ckpt = torch.load(path, map_location=device, weights_only=False)
@@ -555,8 +568,9 @@ def main():
         v1_f = evaluate(model, v1_loader, criterion, device)
         v2_f = evaluate(model, loaders["holdout"], criterion, device)
         combined_f = evaluate(model, combined_loader, criterion, device)
+        macro_f = 0.5 * (v1_f["css"] + v2_f["css"])
         test_f = evaluate(model, test_loader, criterion, device) if test_loader is not None else None
-        logger.info(f"Checkpoint [{label}] (Epoch {ep}):")
+        logger.info(f"Checkpoint [{label}] (Epoch {ep}) | Macro Avg V1+V2 CSS={macro_f:.4f}:")
         logger.info(format_metrics("V1 Holdout", v1_f))
         logger.info(format_metrics("V2 Holdout", v2_f))
         logger.info(format_metrics("Combined V1+V2", combined_f))
