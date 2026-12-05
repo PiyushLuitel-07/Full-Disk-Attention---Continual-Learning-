@@ -1,0 +1,67 @@
+name: noaa_stage3_cumulative_ewc_replay_bayesian
+program: modeling_phase2/experiment_03_stage3_ewc/train_stage3.py
+method: bayes
+
+# Ranking between trials follows the locked Stage-3 protocol: pooled CSS on
+# the direct V1+V2+V3 concatenation.  Macro CSS is also logged each epoch as
+# an equal-stage diagnostic, but is not used to select this sweep's winner.
+metric:
+  name: combined/css
+  goal: maximize
+
+parameters:
+  # The mode enforces valid baselines inside one sweep:
+  # naive, replay only, EWC only, and EWC + replay with either buffer type.
+  cl_mode:
+    values:
+      - naive
+      - replay_fl
+      - replay_balanced
+      - ewc_only
+      - ewc_replay_fl
+      - ewc_replay_balanced
+
+  # These values are applied only to EWC-containing modes.  They include the
+  # Stage-2 winning value (500) while also testing lower cumulative-EWC
+  # strengths because Stage 3 contains two Fisher penalties.
+  ewc_lambda_stage1:
+    values: [5, 10, 25, 50, 100, 250, 500]
+  ewc_lambda_stage2:
+    values: [10, 20, 50, 100, 250, 500, 600]
+
+  # Per old stage.  2+2 exactly preserves Stage 2's selected total replay
+  # count of four; 4+4 tests stronger rehearsal without exceeding 12.5% of a
+  # 64-example update.
+  replay_per_stage:
+    values: [2, 4]
+
+  backbone_lr: {value: 0.000002}
+  classifier_lr: {value: 0.000015}
+  weight_decay: {value: 0.1}
+  batch_size: {value: 64}
+  epochs: {value: 20}
+  scheduler_patience: {value: 5}
+  scheduler_factor: {value: 0.3}
+  seed: {value: 42}
+  num_workers: {value: 8}
+
+command:
+  - ${env}
+  - ${interpreter}
+  - ${program}
+  - --anchor
+  - results_phase2/stage3_ewc/anchors/stage2_top1_lam500_replay4_ewc_ready.pt
+  - --cl-mode=${cl_mode}
+  - --ewc-lambda-stage1=${ewc_lambda_stage1}
+  - --ewc-lambda-stage2=${ewc_lambda_stage2}
+  - --replay-per-stage=${replay_per_stage}
+  - --backbone-lr=${backbone_lr}
+  - --classifier-lr=${classifier_lr}
+  - --weight-decay=${weight_decay}
+  - --batch-size=${batch_size}
+  - --epochs=${epochs}
+  - --scheduler-patience=${scheduler_patience}
+  - --scheduler-factor=${scheduler_factor}
+  - --seed=${seed}
+  - --num-workers=${num_workers}
+  - --run-name=stage3_cumulative_sweep

@@ -1,4 +1,4 @@
-"""Stage 3 loaders: 56 new samples + 4 Stage 1 replay + 4 Stage 2 replay."""
+"""Stage 3 loaders with optional Stage 1 and Stage 2 replay."""
 
 import importlib.util
 from pathlib import Path
@@ -41,17 +41,21 @@ def build_stage3_loaders(cfg, image_dir, stage3_train_csv, stage1_replay_csv, st
     r1 = int(cfg["stage1_replay_batch_size"])
     r2 = int(cfg["stage2_replay_batch_size"])
     current = total - r1 - r2
-    if min(current, r1, r2) <= 0:
-        raise ValueError("Batch size must exceed both positive replay batch sizes.")
+    if current <= 0 or min(r1, r2) < 0:
+        raise ValueError("Replay batch sizes must be nonnegative and leave room for Stage 3 data.")
+    if bool(r1) != bool(r2):
+        raise ValueError("Use equal zero/nonzero replay batch sizes for Stage 1 and Stage 2.")
 
     train_ds = dataset(stage3_train_csv, image_dir, mean, std)
-    replay1_ds = dataset(stage1_replay_csv, image_dir, mean, std)
-    replay2_ds = dataset(stage2_replay_csv, image_dir, mean, std)
     workers = int(cfg["num_workers"])
-    return {
+    loaders = {
         "stage3_train": loader(train_ds, current, workers, shuffle=True, drop_last=True),
         "stage3_train_eval": loader(train_ds, total, workers, shuffle=False),
-        "stage1_replay": loader(replay1_ds, r1, workers, shuffle=True, drop_last=True),
-        "stage2_replay": loader(replay2_ds, r2, workers, shuffle=True, drop_last=True),
+        "stage1_replay": None,
+        "stage2_replay": None,
         "stage3_batch_size": current,
     }
+    if r1:
+        loaders["stage1_replay"] = loader(dataset(stage1_replay_csv, image_dir, mean, std), r1, workers, shuffle=True, drop_last=True)
+        loaders["stage2_replay"] = loader(dataset(stage2_replay_csv, image_dir, mean, std), r2, workers, shuffle=True, drop_last=True)
+    return loaders
