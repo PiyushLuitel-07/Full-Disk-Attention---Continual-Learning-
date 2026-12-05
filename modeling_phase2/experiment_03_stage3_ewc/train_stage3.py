@@ -353,13 +353,23 @@ def main():
             run.log(payload)
     final_rows = []
     checkpoints = [("epoch0_stage2", 0, None), ("best_combined", None, best_path), ("last_epoch", None, last_path)]
+    logger.info("=" * 85)
+    logger.info("FINAL CHECKPOINT EVALUATIONS")
     for name, epoch, path in checkpoints:
         if path is not None:
             state = torch.load(path, map_location=device, weights_only=False); model.load_state_dict(state["model_state_dict"]); epoch = state["epoch"]
         all_metrics = {"v1": evaluate(model, v1, criterion, device), "v2": evaluate(model, v2, criterion, device), "v3": evaluate(model, v3, criterion, device), "combined_v1v2v3": evaluate(model, combined, criterion, device)}
         macro = sum(all_metrics[split]["css"] for split in ("v1", "v2", "v3")) / 3.0
         if test is not None: all_metrics["test"] = evaluate(model, test, criterion, device)
+        logger.info(f"Checkpoint [{name}] | epoch={epoch} | Macro V1+V2+V3 CSS={macro:.4f}")
+        for split, value in all_metrics.items():
+            log_metrics(logger, split.upper(), value)
         for split, value in all_metrics.items(): final_rows.append({"checkpoint": name, "epoch": epoch, "split": split, "macro_v1v2v3_css": macro, **value})
+        if run is not None:
+            payload = {f"final/{name}/epoch": epoch, f"final/{name}/macro_v1v2v3_css": macro}
+            for split, value in all_metrics.items():
+                payload.update({f"final/{name}/{split}/{key}": metric for key, metric in value.items()})
+            run.log(payload)
     write_csv(run_dir / "final_metrics.csv", final_rows)
     if run is not None: run.finish()
 

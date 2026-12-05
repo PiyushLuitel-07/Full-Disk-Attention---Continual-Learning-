@@ -54,4 +54,6 @@ command:
   # W&B expands this supported macro to --parameter_name=value flags.
   # train_stage3.py accepts the underscore aliases for these flags.
   - ${args}
+  # Monitoring only: never use these test values to rank/select trials.
+  - --evaluate-test
   - --run-name=stage3_cumulative_sweep
