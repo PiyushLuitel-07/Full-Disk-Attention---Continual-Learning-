@@ -44,6 +44,30 @@ from stage3_config import (  # noqa: E402
     TEST_CSV, WANDB_ENTITY, WANDB_PROJECT, WANDB_TAGS,
 )
 
+# A small, complete screening design. It includes every ablation family,
+# low/moderate cumulative EWC, the Stage-2 lambda=500 reference, both replay
+# buffers, and both practical replay amounts. Seed confirmation comes later.
+TRIAL_PRESETS = {
+    "01_naive": ("naive", 0, 0, 0),
+    "02_replay_fl_r2": ("replay_fl", 0, 0, 2),
+    "03_replay_fl_r4": ("replay_fl", 0, 0, 4),
+    "04_replay_balanced_r2": ("replay_balanced", 0, 0, 2),
+    "05_replay_balanced_r4": ("replay_balanced", 0, 0, 4),
+    "06_ewc_5_10": ("ewc_only", 5, 10, 0),
+    "07_ewc_10_20": ("ewc_only", 10, 20, 0),
+    "08_ewc_25_50": ("ewc_only", 25, 50, 0),
+    "09_ewc_50_100": ("ewc_only", 50, 100, 0),
+    "10_ewc_500_500": ("ewc_only", 500, 500, 0),
+    "11_ewc_replay_fl_10_20_r2": ("ewc_replay_fl", 10, 20, 2),
+    "12_ewc_replay_fl_10_20_r4": ("ewc_replay_fl", 10, 20, 4),
+    "13_ewc_replay_fl_50_100_r2": ("ewc_replay_fl", 50, 100, 2),
+    "14_ewc_replay_fl_500_500_r2": ("ewc_replay_fl", 500, 500, 2),
+    "15_ewc_replay_balanced_10_20_r2": ("ewc_replay_balanced", 10, 20, 2),
+    "16_ewc_replay_balanced_10_20_r4": ("ewc_replay_balanced", 10, 20, 4),
+    "17_ewc_replay_balanced_50_100_r2": ("ewc_replay_balanced", 50, 100, 2),
+    "18_ewc_replay_balanced_500_500_r2": ("ewc_replay_balanced", 500, 500, 2),
+}
+
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -52,6 +76,8 @@ def parse_args():
     parser.add_argument("--stage2-replay-csv", type=Path, default=STAGE2_REPLAY_CSV)
     parser.add_argument("--stage1-replay-batch-size", type=int, default=None)
     parser.add_argument("--stage2-replay-batch-size", type=int, default=None)
+    parser.add_argument("--trial-preset", "--trial_preset", choices=TRIAL_PRESETS, default=None,
+                        help="One fixed Stage-3 screening configuration.")
     parser.add_argument(
         "--cl-mode", "--cl_mode",
         choices=["naive", "replay_fl", "replay_balanced", "ewc_only", "ewc_replay_fl", "ewc_replay_balanced"],
@@ -79,6 +105,8 @@ def parse_args():
 
 def config_from(anchor, args):
     cfg = dict(CONFIG)
+    if args.trial_preset:
+        args.cl_mode, args.ewc_lambda_stage1, args.ewc_lambda_stage2, args.replay_per_stage = TRIAL_PRESETS[args.trial_preset]
     source = anchor.get("source_stage2_config", anchor.get("source_stage1_config", {}))
     for key in ("model", "classifier_hidden_dim", "dropout", "bn_momentum", "freeze_backbone", "trainable_backbone_blocks", "image_size", "normalization"):
         if key in source:
@@ -110,6 +138,7 @@ def config_from(anchor, args):
     cfg["requested_ewc_lambda_stage1"] = cfg["ewc_lambda_stage1"]
     cfg["requested_ewc_lambda_stage2"] = cfg["ewc_lambda_stage2"]
     cfg["cl_mode"] = args.cl_mode
+    cfg["trial_preset"] = args.trial_preset
     cfg["replay_mode"] = replay_mode
     cfg["replay_per_stage"] = replay_per_stage if replay_mode != "none" else 0
     if not uses_ewc:

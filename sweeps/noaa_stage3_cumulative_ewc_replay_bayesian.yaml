@@ -1,6 +1,6 @@
-name: noaa_stage3_cumulative_ewc_replay_bayesian_v2
+name: noaa_stage3_cumulative_ewc_replay_screening_grid
 program: modeling_phase2/experiment_03_stage3_ewc/train_stage3.py
-method: bayes
+method: grid
 
 # Ranking between trials follows the locked Stage-3 protocol: pooled CSS on
 # the direct V1+V2+V3 concatenation.  Macro CSS is also logged each epoch as
@@ -10,40 +10,28 @@ metric:
   goal: maximize
 
 parameters:
-  # The mode enforces valid baselines inside one sweep:
-  # naive, replay only, EWC only, and EWC + replay with either buffer type.
-  cl_mode:
+  # Exactly 18 coupled, scientifically useful configurations.  This avoids a
+  # large Cartesian product and guarantees every baseline family is covered.
+  trial_preset:
     values:
-      - naive
-      - replay_fl
-      - replay_balanced
-      - ewc_only
-      - ewc_replay_fl
-      - ewc_replay_balanced
-
-  # These values are applied only to EWC-containing modes.  They include the
-  # Stage-2 winning value (500) while also testing lower cumulative-EWC
-  # strengths because Stage 3 contains two Fisher penalties.
-  ewc_lambda_stage1:
-    values: [5, 10, 25, 50, 100, 250, 500]
-  ewc_lambda_stage2:
-    values: [10, 20, 50, 100, 250, 500, 600]
-
-  # Per old stage.  2+2 exactly preserves Stage 2's selected total replay
-  # count of four; 4+4 tests stronger rehearsal without exceeding 12.5% of a
-  # 64-example update.
-  replay_per_stage:
-    values: [2, 4]
-
-  backbone_lr: {value: 0.000002}
-  classifier_lr: {value: 0.000015}
-  weight_decay: {value: 0.1}
-  batch_size: {value: 64}
-  epochs: {value: 20}
-  scheduler_patience: {value: 5}
-  scheduler_factor: {value: 0.3}
-  seed: {value: 42}
-  num_workers: {value: 8}
+      - 01_naive
+      - 02_replay_fl_r2
+      - 03_replay_fl_r4
+      - 04_replay_balanced_r2
+      - 05_replay_balanced_r4
+      - 06_ewc_5_10
+      - 07_ewc_10_20
+      - 08_ewc_25_50
+      - 09_ewc_50_100
+      - 10_ewc_500_500
+      - 11_ewc_replay_fl_10_20_r2
+      - 12_ewc_replay_fl_10_20_r4
+      - 13_ewc_replay_fl_50_100_r2
+      - 14_ewc_replay_fl_500_500_r2
+      - 15_ewc_replay_balanced_10_20_r2
+      - 16_ewc_replay_balanced_10_20_r4
+      - 17_ewc_replay_balanced_50_100_r2
+      - 18_ewc_replay_balanced_500_500_r2
 
 command:
   - ${env}
