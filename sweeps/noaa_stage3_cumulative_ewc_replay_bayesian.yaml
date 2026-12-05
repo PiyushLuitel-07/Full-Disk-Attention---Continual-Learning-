@@ -1,4 +1,4 @@
-name: noaa_stage3_cumulative_ewc_replay_bayesian
+name: noaa_stage3_cumulative_ewc_replay_bayesian_v2
 program: modeling_phase2/experiment_03_stage3_ewc/train_stage3.py
 method: bayes
 
@@ -51,17 +51,7 @@ command:
   - ${program}
   - --anchor
   - results_phase2/stage3_ewc/anchors/stage2_top1_lam500_replay4_ewc_ready.pt
-  - --cl-mode=${cl_mode}
-  - --ewc-lambda-stage1=${ewc_lambda_stage1}
-  - --ewc-lambda-stage2=${ewc_lambda_stage2}
-  - --replay-per-stage=${replay_per_stage}
-  - --backbone-lr=${backbone_lr}
-  - --classifier-lr=${classifier_lr}
-  - --weight-decay=${weight_decay}
-  - --batch-size=${batch_size}
-  - --epochs=${epochs}
-  - --scheduler-patience=${scheduler_patience}
-  - --scheduler-factor=${scheduler_factor}
-  - --seed=${seed}
-  - --num-workers=${num_workers}
+  # W&B expands this supported macro to --parameter_name=value flags.
+  # train_stage3.py accepts the underscore aliases for these flags.
+  - ${args}
   - --run-name=stage3_cumulative_sweep

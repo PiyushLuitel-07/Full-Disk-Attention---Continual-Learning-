@@ -53,23 +53,23 @@ def parse_args():
     parser.add_argument("--stage1-replay-batch-size", type=int, default=None)
     parser.add_argument("--stage2-replay-batch-size", type=int, default=None)
     parser.add_argument(
-        "--cl-mode",
+        "--cl-mode", "--cl_mode",
         choices=["naive", "replay_fl", "replay_balanced", "ewc_only", "ewc_replay_fl", "ewc_replay_balanced"],
         default="ewc_replay_balanced",
         help="Controls whether the trial uses EWC and/or the selected replay type.",
     )
-    parser.add_argument("--replay-per-stage", type=int, default=None, help="Replay examples from each old stage; ignored by no-replay modes.")
-    parser.add_argument("--ewc-lambda-stage1", type=float, default=None)
-    parser.add_argument("--ewc-lambda-stage2", type=float, default=None)
-    parser.add_argument("--backbone-lr", type=float, default=None)
-    parser.add_argument("--classifier-lr", type=float, default=None)
-    parser.add_argument("--weight-decay", type=float, default=None)
+    parser.add_argument("--replay-per-stage", "--replay_per_stage", type=int, default=None, help="Replay examples from each old stage; ignored by no-replay modes.")
+    parser.add_argument("--ewc-lambda-stage1", "--ewc_lambda_stage1", type=float, default=None)
+    parser.add_argument("--ewc-lambda-stage2", "--ewc_lambda_stage2", type=float, default=None)
+    parser.add_argument("--backbone-lr", "--backbone_lr", type=float, default=None)
+    parser.add_argument("--classifier-lr", "--classifier_lr", type=float, default=None)
+    parser.add_argument("--weight-decay", "--weight_decay", type=float, default=None)
     parser.add_argument("--epochs", type=int, default=None)
-    parser.add_argument("--batch-size", type=int, default=None)
-    parser.add_argument("--scheduler-patience", type=int, default=None)
-    parser.add_argument("--scheduler-factor", type=float, default=None)
+    parser.add_argument("--batch-size", "--batch_size", type=int, default=None)
+    parser.add_argument("--scheduler-patience", "--scheduler_patience", type=int, default=None)
+    parser.add_argument("--scheduler-factor", "--scheduler_factor", type=float, default=None)
     parser.add_argument("--seed", type=int, default=None)
-    parser.add_argument("--num-workers", type=int, default=None)
+    parser.add_argument("--num-workers", "--num_workers", type=int, default=None)
     parser.add_argument("--adapt-bn", action="store_true", help="Update BatchNorm running statistics.")
     parser.add_argument("--evaluate-test", action="store_true", help="Evaluate untouched final test; never use during tuning.")
     parser.add_argument("--skip-wandb", action="store_true")
