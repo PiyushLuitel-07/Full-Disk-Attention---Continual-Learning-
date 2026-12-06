@@ -1,0 +1,39 @@
+{
+  "experiment": "phase2_stage3_ewc",
+  "batch_size": 64,
+  "stage1_replay_batch_size": 2,
+  "stage2_replay_batch_size": 2,
+  "ewc_lambda_stage1": 5.0,
+  "ewc_lambda_stage2": 10.0,
+  "backbone_learning_rate": 5e-06,
+  "classifier_learning_rate": 3e-05,
+  "weight_decay": 0.1,
+  "max_gradient_norm": 5.0,
+  "epochs": 15,
+  "scheduler_patience": 5,
+  "scheduler_factor": 0.3,
+  "num_workers": 8,
+  "random_seed": 42,
+  "adapt_batchnorm_running_stats": false,
+  "model": "mobilenet_v3_large",
+  "classifier_hidden_dim": 1280,
+  "dropout": 0.2,
+  "bn_momentum": 0.1,
+  "freeze_backbone": false,
+  "trainable_backbone_blocks": 2,
+  "image_size": 512,
+  "normalization": "imagenet",
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "evaluate_test": false,
+  "stage1_replay_csv": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/data_labeling/data_labels/GOES_2010_2018_NOAA_2019_2026/CL_Labels_noaa_dates/stage1_balanced_replay.csv",
+  "stage2_replay_csv": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/data_labeling/data_labels/GOES_2010_2018_NOAA_2019_2026/CL_Labels_noaa_dates/stage2_balanced_replay.csv"
+}
