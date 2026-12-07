@@ -17,7 +17,7 @@ OUTPUT_FILE = INPUT_FILE.with_name("labels_noaa_2010_2026_binary.csv")
 
 
 def binary_label(goes_class):
-    """Return 1 only when the GOES peak flux is at least M1.0."""
+    """Return 1 for M1.0+, X, and the catalogued M0.9 correction only."""
     goes_class = goes_class.strip().upper()
     if goes_class == "NF":
         return 0
@@ -38,8 +38,7 @@ def binary_label(goes_class):
     if category not in flux_scales or not math.isfinite(magnitude) or magnitude < 0:
         raise ValueError(f"Unknown GOES class: {goes_class!r}")
 
-    peak_flux = magnitude * flux_scales[category]
-    return int(peak_flux >= 1e-5)
+    return int(category == "X" or (category == "M" and magnitude >= 1.0) or goes_class == "M0.9")
 
 
 def main():

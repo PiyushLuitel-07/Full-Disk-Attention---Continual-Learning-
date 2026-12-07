@@ -46,7 +46,12 @@ def goes_peak_flux(goes_class):
 
 
 def binary_label(goes_class):
-    return int(goes_peak_flux(goes_class) >= 1e-5)
+    """Match the M1.0+ convention with the explicit M0.9 correction."""
+    goes_class = goes_class.strip().upper()
+    if goes_class == "NF":
+        return 0
+    category, magnitude = goes_class[:1], float(goes_class[1:])
+    return int(category == "X" or (category == "M" and magnitude >= 1.0) or goes_class == "M0.9")
 
 
 def load_events():
