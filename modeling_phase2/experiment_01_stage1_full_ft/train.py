@@ -226,7 +226,7 @@ def parse_args():
     """Parse optional CLI overrides on top of config.py defaults."""
     parser = argparse.ArgumentParser(description="Phase 2 Stage 1 MobileNetV3-Large Training")
     parser.add_argument("--sampling", choices=["full_training_data", "cyclic_balanced"], default=None)
-    parser.add_argument("--augmentation", choices=["none", "both_flip_rot5", "fl_flip_rot5"], default=None)
+    parser.add_argument("--augmentation", choices=["none", "both_flip_rot5", "fl_flip_rot5", "fl_expand_sep", "fl_expand_hflip_rot5"], default=None)
     parser.add_argument("--normalization", choices=["imagenet", "shared_grayscale"], default=None)
     parser.add_argument(
         "--loss",
@@ -366,6 +366,7 @@ def main():
         bn_momentum=config.get("bn_momentum", 0.1),
     ).to(device)
     train_targets = loaders["targets"]
+    original_train_targets = loaders.get("original_targets", train_targets)
     fl_count = sum(1 for t in train_targets if t == 1)
     nf_count = len(train_targets) - fl_count
 
@@ -396,8 +397,10 @@ def main():
     system_config = {
         "device": str(device),
         "gpu_name": torch.cuda.get_device_name(0) if device.type == "cuda" else "CPU",
-        "train_original_samples": len(train_targets),
+        "train_original_samples": len(original_train_targets),
         "train_samples_per_epoch": len(sampler) if sampler is not None else len(train_targets),
+        "train_original_fl": sum(value == 1 for value in original_train_targets),
+        "train_effective_fl": fl_count,
         "holdout_samples": len(loaders["holdout"].dataset),
         "test_samples": len(test_loader.dataset),
         "total_parameters": sum(p.numel() for p in model.parameters()),

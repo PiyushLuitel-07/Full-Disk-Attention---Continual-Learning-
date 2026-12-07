@@ -3,17 +3,16 @@
 from pathlib import Path
 
 
-# Repository and Phase 2 data/output locations.
+# Repository and Dec-7 chronological-split data/output locations.
 ROOT = Path(__file__).resolve().parents[2]
-LABEL_DIR = ROOT / "data_labeling" / "data_labels" / "GOES_2010_2018_NOAA_2019_2026" / "CL_Labels"
-STAGE1_LABEL_DIR = ROOT / "data_labeling" / "data_labels" / "GOES_2010_2018_NOAA_2019_2026" / "CL_Labels_noaa_dates"
+LABELS_DIR = ROOT / "data_labeling" / "data_labels" / "continual_stages_dec7_revised"
 IMAGE_DIR = ROOT / "downloaded_data" / "hmi_jpgs"
 RESULTS_DIR = ROOT / "results_phase2" / "stage1_full_ft"
 
-# Stage 1 splits (NOAA-aligned dates: 2010-2017.01 train, 2017 holdout V1) and untouched 2025-2026 test set.
-TRAIN_CSV = STAGE1_LABEL_DIR / "Stage1_train.csv"
-HOLDOUT_CSV = STAGE1_LABEL_DIR / "Stage1_holdout.csv"
-TEST_CSV = LABEL_DIR / "test_2025_2026_july.csv"
+# Dec-7 protocol: Stage 1 train through Feb-2015; V1 begins after an exact 24-hour gap.
+TRAIN_CSV = LABELS_DIR / "Stage1_train.csv"
+HOLDOUT_CSV = LABELS_DIR / "Stage1_holdout.csv"
+TEST_CSV = LABELS_DIR / "test_2025_2026_8m.csv"
 
 
 CONFIG = {

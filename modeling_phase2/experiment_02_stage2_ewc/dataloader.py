@@ -1,8 +1,9 @@
 """DataLoader helpers for Phase 2 Experiment 2: Stage 2 EWC + optional replay.
 
-Augmentation strategy (augmentation="fl_expand_sep"):
+Augmentation strategies:
   - Stage2 TRAINING data only:
-      FL images → 4 deterministic entries: original, hflip, vflip, rot+5°
+      fl_expand_sep → original, hflip, vflip, rot+5°
+      fl_expand_hflip_rot5 → original, hflip, rot+5°
       NF images → 1 entry: original only
   - Replay buffer: always original images, NO augmentation.
 """
@@ -44,9 +45,9 @@ def _apply_transform(image, transform_id):
 
 
 class FLExpandedDataset(Dataset):
-    """Stage2 training dataset with FL-only deterministic augmentation expansion.
+    """Stage2 FL-only deterministic augmentation expansion.
 
-    Each FL image produces 4 entries in the dataset:
+    The legacy recipe produces 4 entries per FL image:
         entry 0  — original
         entry 1  — horizontal flip
         entry 2  — vertical flip
@@ -54,10 +55,10 @@ class FLExpandedDataset(Dataset):
 
     Each NF image produces 1 entry (original only).
 
-    Total size = n_NF + 4 * n_FL
+    The no-vflip recipe produces original, hflip, and rotation +5° only.
     """
 
-    def __init__(self, csv_file, image_directory, mean=IMAGENET_MEAN, std=IMAGENET_STD):
+    def __init__(self, csv_file, image_directory, mean=IMAGENET_MEAN, std=IMAGENET_STD, include_vflip=True):
         rows = pd.read_csv(csv_file)
         all_paths = [Path(image_directory) / v for v in rows["label"]]
         all_targets = rows["goes_class"].astype(int).tolist()
@@ -66,9 +67,10 @@ class FLExpandedDataset(Dataset):
         self.entries = []
         for path, target in zip(all_paths, all_targets):
             self.entries.append((path, target, 0))      # original always present
-            if target == 1:                              # FL only: 3 extra copies
+            if target == 1:                              # FL-only augmented copies
                 self.entries.append((path, target, 1))  # hflip
-                self.entries.append((path, target, 2))  # vflip
+                if include_vflip:
+                    self.entries.append((path, target, 2))  # vflip
                 self.entries.append((path, target, 3))  # rot+5°
 
         self.mean = tuple(mean)
@@ -77,6 +79,7 @@ class FLExpandedDataset(Dataset):
         # Count for logging
         self.n_fl_original = sum(1 for t in all_targets if t == 1)
         self.n_nf = sum(1 for t in all_targets if t == 0)
+        self.fl_copies_per_original = 4 if include_vflip else 3
 
     def __len__(self):
         return len(self.entries)
@@ -98,8 +101,8 @@ class FLExpandedDataset(Dataset):
 def build_stage2_loaders(train_csv, holdout_csv, image_dir, cfg, mean, std):
     """Build Stage 2 train/holdout loaders and an optional Stage 1 replay loader.
 
-    When cfg["augmentation"] == "fl_expand_sep":
-      - Training uses FLExpandedDataset (FL×4 + NF×1, full shuffle).
+    When cfg["augmentation"] is an FL expansion mode:
+      - Training uses deterministic FL expansion and NF originals only.
       - Replay loader always uses MagnetogramDataset with augmentation="none".
     Otherwise falls back to build_loaders (original behaviour).
     """
@@ -111,8 +114,11 @@ def build_stage2_loaders(train_csv, holdout_csv, image_dir, cfg, mean, std):
     num_workers = int(cfg["num_workers"])
 
     # --- Stage2 training loader ---
-    if cfg["augmentation"] == "fl_expand_sep":
-        train_ds = FLExpandedDataset(train_csv, image_dir, mean=mean, std=std)
+    if cfg["augmentation"] in {"fl_expand_sep", "fl_expand_hflip_rot5"}:
+        train_ds = FLExpandedDataset(
+            train_csv, image_dir, mean=mean, std=std,
+            include_vflip=cfg["augmentation"] == "fl_expand_sep",
+        )
         holdout_ds = MagnetogramDataset(
             Path(holdout_csv), image_dir, mean=mean, std=std, augmentation="none"
         )

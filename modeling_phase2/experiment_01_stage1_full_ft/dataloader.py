@@ -16,6 +16,17 @@ IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
 
 
+def _apply_fl_expand_transform(image, transform_id):
+    """0=original, 1=horizontal flip, 2=vertical flip, 3=rotation +5 degrees."""
+    if transform_id == 1:
+        return TF.hflip(image)
+    if transform_id == 2:
+        return TF.vflip(image)
+    if transform_id == 3:
+        return TF.rotate(image, angle=5)
+    return image
+
+
 class MagnetogramDataset(Dataset):
     """Load 512x512 magnetograms and their binary targets."""
 
@@ -76,6 +87,35 @@ class MagnetogramDataset(Dataset):
         tensor = TF.normalize(tensor, self.mean, self.std)
         target = torch.tensor(self.targets[index], dtype=torch.long)
         return tensor, target
+
+
+class FLExpandedDataset(Dataset):
+    """FL-only deterministic expansion with optional vertical flip.
+
+    Each non-flare contributes one original image. Each flare contributes
+    original + hflip + rotation +5°, with vflip added only for the legacy
+    ``fl_expand_sep`` recipe.
+    """
+
+    def __init__(self, csv_file, image_directory, mean=IMAGENET_MEAN, std=IMAGENET_STD, include_vflip=False):
+        rows = pd.read_csv(csv_file)
+        paths = [Path(image_directory) / value for value in rows["label"]]
+        targets = rows["goes_class"].astype(int).tolist()
+        fl_transforms = (0, 1, 2, 3) if include_vflip else (0, 1, 3)
+        self.entries = [(path, target, transform_id) for path, target in zip(paths, targets)
+                        for transform_id in (fl_transforms if target == 1 else (0,))]
+        self.mean, self.std = tuple(mean), tuple(std)
+        self.original_targets = targets
+
+    def __len__(self):
+        return len(self.entries)
+
+    def __getitem__(self, index):
+        path, target, transform_id = self.entries[index]
+        with Image.open(path) as opened_image:
+            image = _apply_fl_expand_transform(opened_image.convert("L"), transform_id)
+            tensor = TF.to_tensor(image).repeat(3, 1, 1)
+        return TF.normalize(tensor, self.mean, self.std), torch.tensor(target, dtype=torch.long)
 
 
 class CyclicBalancedSampler(Sampler):
@@ -156,6 +196,24 @@ def build_loaders(
     temporal_stack=False,
 ):
     """Build training and holdout loaders for full_training_data or cyclic_balanced sampling."""
+    if augmentation in {"fl_expand_sep", "fl_expand_hflip_rot5"}:
+        if sampling != "full_training_data":
+            raise ValueError("fl_expand_sep requires full_training_data sampling.")
+        train_data = FLExpandedDataset(
+            train_csv, image_directory, mean=mean, std=std,
+            include_vflip=augmentation == "fl_expand_sep",
+        )
+        natural_train = MagnetogramDataset(train_csv, image_directory, mean=mean, std=std)
+        holdout_data = MagnetogramDataset(holdout_csv, image_directory, mean=mean, std=std)
+        return {
+            "train": _loader(train_data, batch_size, num_workers, shuffle=True),
+            "natural_train": _loader(natural_train, batch_size, num_workers),
+            "holdout": _loader(holdout_data, batch_size, num_workers),
+            "balanced_sampler": None,
+            "targets": [target for _, target, _ in train_data.entries],
+            "original_targets": train_data.original_targets,
+        }
+
     train_data = MagnetogramDataset(train_csv, image_directory, mean=mean, std=std, augmentation=augmentation, temporal_stack=temporal_stack)
     holdout_data = MagnetogramDataset(holdout_csv, image_directory, mean=mean, std=std, temporal_stack=temporal_stack)
 
@@ -167,6 +225,7 @@ def build_loaders(
             "holdout": _loader(holdout_data, batch_size, num_workers),
             "balanced_sampler": balanced_sampler,
             "targets": train_data.targets,
+            "original_targets": train_data.targets,
         }
 
     return {
@@ -175,6 +234,7 @@ def build_loaders(
         "holdout": _loader(holdout_data, batch_size, num_workers),
         "balanced_sampler": None,
         "targets": train_data.targets,
+        "original_targets": train_data.targets,
     }
 
 
