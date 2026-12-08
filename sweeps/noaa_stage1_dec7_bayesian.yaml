@@ -1,0 +1,47 @@
+name: noaa_stage1_dec7_noaug_bayesian
+program: modeling_phase2/experiment_01_stage1_full_ft/train.py
+method: bayes
+
+# Tune only on chronological V1.  The untouched 2025--2026 test set is logged
+# for audit after each trial, but is never the sweep objective.
+metric:
+  name: best_holdout_css
+  goal: maximize
+
+parameters:
+  # The pilots show that <= 1e-6 fails to leave the all-NF solution, while
+  # 5e-6 learns reliably.  This range explores around that useful region.
+  backbone_learning_rate:
+    distribution: log_uniform_values
+    min: 0.000002
+    max: 0.000008
+
+  # Tune this independently as requested, while keeping it in the same
+  # practical order of magnitude as the successful 3e-5 classifier LR.
+  classifier_learning_rate:
+    distribution: log_uniform_values
+    min: 0.000010
+    max: 0.000050
+
+  weight_decay:
+    distribution: log_uniform_values
+    min: 0.08
+    max: 0.30
+
+  # Test light through moderate head regularization; 0.30 was the best
+  # pilot value, so it remains inside the range.
+  dropout:
+    distribution: uniform
+    min: 0.05
+    max: 0.30
+
+  # Fixed protocol for this first search.
+  augmentation: {value: none}
+  sampling: {value: full_training_data}
+  loss: {value: sqrt_inverse_weighted_cross_entropy}
+  nf_class_weight: {value: 1.0}
+  batch_size: {value: 64}
+  epochs: {value: 35}
+  scheduler_patience: {value: 5}
+  scheduler_factor: {value: 0.3}
+  random_seed: {value: 42}
