@@ -1,0 +1,48 @@
+name: noaa_stage1_dec7_augmentation_bayesian
+program: modeling_phase2/experiment_01_stage1_full_ft/train.py
+method: bayes
+
+# This is a separate augmentation ablation.  V1 is the chronological tuning
+# split; the final test set is logged only and is never the sweep objective.
+metric:
+  name: best_holdout_css
+  goal: maximize
+
+parameters:
+  # FL expansion creates three entries per original flare image.  Use slightly
+  # more conservative LRs and stronger regularization than the no-aug sweep.
+  backbone_learning_rate:
+    distribution: log_uniform_values
+    min: 0.000001
+    max: 0.000005
+
+  classifier_learning_rate:
+    distribution: log_uniform_values
+    min: 0.000006
+    max: 0.000030
+
+  weight_decay:
+    distribution: log_uniform_values
+    min: 0.15
+    max: 0.40
+
+  dropout:
+    distribution: uniform
+    min: 0.20
+    max: 0.50
+
+  # Keep the original-data sqrt(NF / FL) weight fixed.  Do not recalculate it
+  # from duplicated augmented entries, since that would change the loss.
+  loss: {value: mild_weighted_cross_entropy}
+  nf_class_weight: {value: 1.0}
+  fl_class_weight: {value: 1.853991832313647}
+
+  augmentation: {value: fl_expand_hflip_rot5}
+  sampling: {value: full_training_data}
+  batch_size: {value: 64}
+
+  # 24 augmented epochs ~= 35 non-augmented epochs in optimizer updates.
+  epochs: {value: 24}
+  scheduler_patience: {value: 5}
+  scheduler_factor: {value: 0.3}
+  random_seed: {value: 42}
