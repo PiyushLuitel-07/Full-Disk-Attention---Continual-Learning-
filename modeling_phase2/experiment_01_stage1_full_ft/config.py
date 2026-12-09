@@ -53,9 +53,9 @@ CONFIG = {
     "scheduler_patience": 5,
     "scheduler_factor": 0.3,
     "cosine_eta_min": 1e-8,
-    # ``css_at_0_5`` preserves the original protocol.  Exploratory sweeps
-    # may select ``css_tuned`` or ``roc_auc`` on V1 only.
-    "selection_metric": "css_at_0_5",
+    # Optional progressive fine-tuning: head-only warmup before full tuning.
+    "head_warmup_epochs": 0,
+    "head_warmup_classifier_learning_rate": None,
 
     # Mature checkpoint selection: best V1 holdout CSS after warmup and strong (>=0.90) training fit.
     "mature_min_epoch": 5,

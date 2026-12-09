@@ -20,7 +20,6 @@ import wandb
 from torch import nn
 from torch.optim import AdamW
 from torch.optim.lr_scheduler import CosineAnnealingLR, ReduceLROnPlateau
-from sklearn.metrics import roc_auc_score
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -102,6 +101,9 @@ def run_epoch(model, loader, criterion, device, optimizer=None):
     """Run one training or evaluation pass and return loss + classification metrics."""
     training = optimizer is not None
     model.train(training)
+    # A head-only warmup freezes both backbone parameters and BatchNorm buffers.
+    if training and getattr(model, "freeze_backbone_during_train", False):
+        model.features.eval()
 
     predictions, targets = [], []
     loss_sum = torch.zeros((), device=device)
@@ -135,45 +137,22 @@ def run_epoch(model, loader, criterion, device, optimizer=None):
     return add_rates(metrics)
 
 
-def evaluate_holdout(model, loader, criterion, device):
-    """Evaluate V1 at 0.50 and at its best CSS threshold without a second pass."""
-    model.eval()
-    probabilities, targets = [], []
-    loss_sum = torch.zeros((), device=device)
-    image_count = 0
-    with torch.no_grad():
-        for images, batch_targets in loader:
-            images = images.to(device, non_blocking=True)
-            batch_targets = batch_targets.to(device, non_blocking=True)
-            logits = model(images)
-            batch_size = images.size(0)
-            loss_sum += criterion(logits, batch_targets) * batch_size
-            image_count += batch_size
-            probabilities.extend(torch.softmax(logits, dim=1)[:, 1].cpu().tolist())
-            targets.extend(batch_targets.cpu().tolist())
+def set_progressive_phase(model, optimizer, config, epoch):
+    """Freeze the backbone for head warmup, then restore full fine-tuning."""
+    warmup = epoch <= int(config.get("head_warmup_epochs", 0))
+    for parameter in model.features.parameters():
+        parameter.requires_grad = not warmup
+    model.freeze_backbone_during_train = warmup
 
-    def at_threshold(threshold):
-        metrics = add_rates(calculate_classification_metrics(
-            [int(probability >= threshold) for probability in probabilities], targets
-        ))
-        return metrics
-
-    fixed = at_threshold(0.50)
-    candidates = [(threshold, at_threshold(threshold)) for threshold in
-                  (round(value * 0.05, 2) for value in range(2, 18))]
-    best_threshold, best = max(candidates, key=lambda item: (item[1]["css"], item[1]["hss"]))
-    fixed.update({
-        "roc_auc": float(roc_auc_score(targets, probabilities)),
-        "best_threshold": float(best_threshold),
-        "best_threshold_css": best["css"],
-        "best_threshold_tss": best["tss"],
-        "best_threshold_hss": best["hss"],
-        "best_threshold_recall": best["recall"],
-        "best_threshold_false_positive_rate": best["false_positive_rate"],
-        "best_threshold_precision": best["precision"],
-        "loss": (loss_sum / image_count).item(),
-    })
-    return fixed
+    backbone_lr = float(config["backbone_learning_rate"])
+    classifier_lr = float(config["classifier_learning_rate"])
+    if warmup:
+        classifier_lr = float(config["head_warmup_classifier_learning_rate"])
+    for index in (0, 1):
+        optimizer.param_groups[index]["lr"] = backbone_lr
+    for index in (2, 3):
+        optimizer.param_groups[index]["lr"] = classifier_lr
+    return "head_warmup" if warmup else "full_finetuning"
 
 
 def save_checkpoint(path, model, optimizer, scheduler, epoch, holdout_metrics, train_metrics, config):
@@ -292,8 +271,9 @@ def parse_args():
     parser.add_argument("--scheduler-factor", "--scheduler_factor", dest="scheduler_factor", type=float, default=None)
     parser.add_argument("--scheduler", choices=["reduce_lr_on_plateau", "cosine_annealing"], default=None)
     parser.add_argument("--cosine-eta-min", "--cosine_eta_min", dest="cosine_eta_min", type=float, default=None)
-    parser.add_argument("--selection-metric", "--selection_metric", dest="selection_metric",
-                        choices=["css_at_0_5", "css_tuned", "roc_auc"], default=None)
+    parser.add_argument("--head-warmup-epochs", "--head_warmup_epochs", dest="head_warmup_epochs", type=int, default=None)
+    parser.add_argument("--head-warmup-classifier-lr", "--head_warmup_classifier_learning_rate",
+                        dest="head_warmup_classifier_learning_rate", type=float, default=None)
     parser.add_argument("--seed", "--random_seed", dest="seed", type=int, default=None)
     parser.add_argument("--num-workers", type=int, default=None)
     parser.add_argument("--temporal-stack", action="store_true", help="Stack (t-12h, t-6h, t) frames into 3 channels.")
@@ -323,7 +303,8 @@ def apply_cli_overrides(base_config, args):
         "scheduler_factor": args.scheduler_factor,
         "scheduler": args.scheduler,
         "cosine_eta_min": args.cosine_eta_min,
-        "selection_metric": args.selection_metric,
+        "head_warmup_epochs": args.head_warmup_epochs,
+        "head_warmup_classifier_learning_rate": args.head_warmup_classifier_learning_rate,
         "random_seed": args.seed,
         "num_workers": args.num_workers,
     }
@@ -432,6 +413,8 @@ def main():
     class_weights = torch.tensor([nf_weight, fl_weight], dtype=torch.float32, device=device)
     criterion = nn.CrossEntropyLoss(weight=class_weights)
     optimizer = build_optimizer(model, config)
+    if int(config.get("head_warmup_epochs", 0)) and config.get("head_warmup_classifier_learning_rate") is None:
+        raise ValueError("--head-warmup-classifier-lr is required when head warmup is enabled.")
     min_backbone_lr = float(config["min_backbone_learning_rate"])
     min_classifier_lr = float(config["min_classifier_learning_rate"])
     if config["scheduler"] == "cosine_annealing":
@@ -507,7 +490,10 @@ def main():
         f"ReduceLROnPlateau(factor={config['scheduler_factor']}, patience={config['scheduler_patience']}, "
         f"min_backbone_lr={config['min_backbone_learning_rate']}, min_classifier_lr={config['min_classifier_learning_rate']})"
     )
-    logger.info(f"Scheduler: {scheduler_desc} | Epochs={config['epochs']} | Selection={config['selection_metric']}")
+    logger.info(
+        f"Scheduler: {scheduler_desc} | Epochs={config['epochs']} | "
+        f"Selection=V1 CSS@0.50 | HeadWarmup={config.get('head_warmup_epochs', 0)}"
+    )
     logger.info(
         f"Data: Train={system_config['train_original_samples']:,} "
         f"(FL={fl_count:,}, NF={nf_count:,}, Sampling={sampling}, PerEpoch={system_config['train_samples_per_epoch']:,}) | "
@@ -518,6 +504,7 @@ def main():
     total_epochs = int(config["epochs"])
     for epoch in range(1, total_epochs + 1):
         epoch_start = time.perf_counter()
+        phase = set_progressive_phase(model, optimizer, config, epoch)
 
         t0 = time.perf_counter()
         train_metrics = run_epoch(model, loaders["train"], criterion, device, optimizer)
@@ -531,15 +518,12 @@ def main():
             natural_seconds = time.perf_counter() - t0
 
         t0 = time.perf_counter()
-        holdout_metrics = evaluate_holdout(model, loaders["holdout"], criterion, device)
+        holdout_metrics = run_epoch(model, loaders["holdout"], criterion, device)
         holdout_seconds = time.perf_counter() - t0
 
         backbone_lr = optimizer.param_groups[0]["lr"]
         classifier_lr = optimizer.param_groups[2]["lr"]
-        selection_key = {
-            "css_at_0_5": "css", "css_tuned": "best_threshold_css", "roc_auc": "roc_auc",
-        }[config["selection_metric"]]
-        selection_score = holdout_metrics[selection_key]
+        selection_score = holdout_metrics["css"]
         if config["scheduler"] == "cosine_annealing":
             scheduler.step()
         else:
@@ -581,9 +565,8 @@ def main():
             "backbone_learning_rate": backbone_lr,
             "classifier_learning_rate": classifier_lr,
             "best_holdout_css": best_holdout_css,
-            "best_holdout_css_tuned": max(best_holdout_css if config["selection_metric"] == "css_tuned" else 0.0,
-                                           holdout_metrics["best_threshold_css"]),
             "best_holdout_epoch": best_holdout_epoch,
+            "training_phase": phase,
             "best_mature_css": best_mature_css if best_mature_epoch else 0.0,
             "best_mature_epoch": best_mature_epoch,
             **{f"train/{k}": v for k, v in train_metrics.items()},
@@ -612,16 +595,11 @@ def main():
             else ""
         )
         logger.info(
-            f"Epoch {epoch:02d}/{total_epochs} | BackboneLR={backbone_lr:.2e} | ClassifierLR={classifier_lr:.2e}{cycle_info} | "
+            f"Epoch {epoch:02d}/{total_epochs} | Phase={phase} | BackboneLR={backbone_lr:.2e} | ClassifierLR={classifier_lr:.2e}{cycle_info} | "
             f"Time={epoch_seconds:.1f}s (train={train_seconds:.1f}s, v1={holdout_seconds:.1f}s)"
         )
         logger.info(format_metrics("Train", train_metrics, include_loss=True))
         logger.info(format_metrics("Holdout V1", holdout_metrics, include_loss=True))
-        logger.info(
-            f"  V1 threshold diagnostic | AUC={holdout_metrics['roc_auc']:.4f} | "
-            f"Best@{holdout_metrics['best_threshold']:.2f}: CSS={holdout_metrics['best_threshold_css']:.4f} "
-            f"TSS={holdout_metrics['best_threshold_tss']:.4f} HSS={holdout_metrics['best_threshold_hss']:.4f}"
-        )
         if saved_tags:
             logger.info(f"  [CHECKPOINT SAVED] {', '.join(saved_tags)} (Best V1 CSS={best_holdout_css:.4f} @ ep {best_holdout_epoch})")
         if new_classifier_lr < classifier_lr or new_backbone_lr < backbone_lr:
