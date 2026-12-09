@@ -461,11 +461,8 @@ def main():
     if test_ep0 is not None:
         logger.info(format_metrics("Test (8m)", test_ep0))
 
-    best_macro_ckpt = run_dir / "stage2_best_macro.pt"
     best_combined_ckpt = run_dir / "stage2_best_combined.pt"
     last_ckpt = run_dir / "stage2_last.pt"
-    best_macro_css = float("-inf")
-    best_macro_ep = 0
     best_combined_css = float("-inf")
     best_combined_ep = 0
     epoch_rows = []
@@ -488,11 +485,6 @@ def main():
         v1_ret = v1_m["css"] / v1_ep0["css"] if v1_ep0["css"] > 0 else 0.0
 
         saved = []
-        if macro_v1_v2 > best_macro_css:
-            best_macro_css = macro_v1_v2
-            best_macro_ep = epoch
-            save_checkpoint(best_macro_ckpt, model, epoch, v1_m, v2_m, train_m, anchor, cfg)
-            saved.append("best_macro")
         if combined_m["css"] > best_combined_css:
             best_combined_css = combined_m["css"]
             best_combined_ep = epoch
@@ -515,7 +507,7 @@ def main():
         if saved:
             logger.info(
                 f"  [SAVED] {', '.join(saved)} "
-                f"(Best Macro={best_macro_css:.4f}@ep{best_macro_ep}, Best Combined={best_combined_css:.4f}@ep{best_combined_ep})"
+                f"(Best Combined V1+V2 CSS={best_combined_css:.4f}@ep{best_combined_ep})"
             )
         if new_blr < blr or new_clr < clr:
             logger.info(f"  [LR DECAY] Backbone {blr:.2e} -> {new_blr:.2e} | Classifier {clr:.2e} -> {new_clr:.2e}")
@@ -560,7 +552,7 @@ def main():
     ]
     if test_ep0 is not None:
         final_rows.append({"checkpoint": "epoch0_stage1", "epoch": 0, "split": "test", **test_ep0})
-    for label, path in [("best_macro", best_macro_ckpt), ("best_combined", best_combined_ckpt), ("last_epoch", last_ckpt)]:
+    for label, path in [("best_combined", best_combined_ckpt), ("last_epoch", last_ckpt)]:
         if not path.is_file():
             continue
         ckpt = torch.load(path, map_location=device, weights_only=False)
