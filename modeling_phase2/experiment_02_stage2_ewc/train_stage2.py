@@ -536,6 +536,7 @@ def main():
                 "v1_retention_ratio": v1_ret,
                 "macro_holdout/css": macro_v1_v2,
                 "combined_holdout/css": combined_m["css"],
+                "best_combined_holdout/css": best_combined_css,
                 "combined_holdout/roc_auc": combined_m.get("roc_auc", float("nan")),
                 **{f"stage2_train/{k}": v for k, v in train_m.items()},
                 **{f"v1_holdout/{k}": v for k, v in v1_m.items()},
