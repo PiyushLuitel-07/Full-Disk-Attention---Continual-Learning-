@@ -49,13 +49,8 @@ CONFIG = {
 
     # Schedule & training length: fixed 35 epochs with patience=5 (matching exp 09/10).
     "epochs": 35,
-    "scheduler": "reduce_lr_on_plateau",
     "scheduler_patience": 5,
     "scheduler_factor": 0.3,
-    "cosine_eta_min": 1e-8,
-    # Optional progressive fine-tuning: head-only warmup before full tuning.
-    "head_warmup_epochs": 0,
-    "head_warmup_classifier_learning_rate": None,
 
     # Mature checkpoint selection: best V1 holdout CSS after warmup and strong (>=0.90) training fit.
     "mature_min_epoch": 5,

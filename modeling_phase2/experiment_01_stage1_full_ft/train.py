@@ -19,7 +19,7 @@ import torch
 import wandb
 from torch import nn
 from torch.optim import AdamW
-from torch.optim.lr_scheduler import CosineAnnealingLR, ReduceLROnPlateau
+from torch.optim.lr_scheduler import ReduceLROnPlateau
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -101,9 +101,6 @@ def run_epoch(model, loader, criterion, device, optimizer=None):
     """Run one training or evaluation pass and return loss + classification metrics."""
     training = optimizer is not None
     model.train(training)
-    # A head-only warmup freezes both backbone parameters and BatchNorm buffers.
-    if training and getattr(model, "freeze_backbone_during_train", False):
-        model.features.eval()
 
     predictions, targets = [], []
     loss_sum = torch.zeros((), device=device)
@@ -135,24 +132,6 @@ def run_epoch(model, loader, criterion, device, optimizer=None):
     metrics = calculate_classification_metrics(all_preds, all_targets)
     metrics["loss"] = (loss_sum / image_count).item()
     return add_rates(metrics)
-
-
-def set_progressive_phase(model, optimizer, config, epoch):
-    """Freeze the backbone for head warmup, then restore full fine-tuning."""
-    warmup = epoch <= int(config.get("head_warmup_epochs", 0))
-    for parameter in model.features.parameters():
-        parameter.requires_grad = not warmup
-    model.freeze_backbone_during_train = warmup
-
-    backbone_lr = float(config["backbone_learning_rate"])
-    classifier_lr = float(config["classifier_learning_rate"])
-    if warmup:
-        classifier_lr = float(config["head_warmup_classifier_learning_rate"])
-    for index in (0, 1):
-        optimizer.param_groups[index]["lr"] = backbone_lr
-    for index in (2, 3):
-        optimizer.param_groups[index]["lr"] = classifier_lr
-    return "head_warmup" if warmup else "full_finetuning"
 
 
 def save_checkpoint(path, model, optimizer, scheduler, epoch, holdout_metrics, train_metrics, config):
@@ -269,11 +248,6 @@ def parse_args():
     parser.add_argument("--batch-size", "--batch_size", dest="batch_size", type=int, default=None)
     parser.add_argument("--scheduler-patience", "--scheduler_patience", dest="scheduler_patience", type=int, default=None)
     parser.add_argument("--scheduler-factor", "--scheduler_factor", dest="scheduler_factor", type=float, default=None)
-    parser.add_argument("--scheduler", choices=["reduce_lr_on_plateau", "cosine_annealing"], default=None)
-    parser.add_argument("--cosine-eta-min", "--cosine_eta_min", dest="cosine_eta_min", type=float, default=None)
-    parser.add_argument("--head-warmup-epochs", "--head_warmup_epochs", dest="head_warmup_epochs", type=int, default=None)
-    parser.add_argument("--head-warmup-classifier-lr", "--head_warmup_classifier_learning_rate",
-                        dest="head_warmup_classifier_learning_rate", type=float, default=None)
     parser.add_argument("--seed", "--random_seed", dest="seed", type=int, default=None)
     parser.add_argument("--num-workers", type=int, default=None)
     parser.add_argument("--temporal-stack", action="store_true", help="Stack (t-12h, t-6h, t) frames into 3 channels.")
@@ -301,10 +275,6 @@ def apply_cli_overrides(base_config, args):
         "batch_size": args.batch_size,
         "scheduler_patience": args.scheduler_patience,
         "scheduler_factor": args.scheduler_factor,
-        "scheduler": args.scheduler,
-        "cosine_eta_min": args.cosine_eta_min,
-        "head_warmup_epochs": args.head_warmup_epochs,
-        "head_warmup_classifier_learning_rate": args.head_warmup_classifier_learning_rate,
         "random_seed": args.seed,
         "num_workers": args.num_workers,
     }
@@ -413,20 +383,13 @@ def main():
     class_weights = torch.tensor([nf_weight, fl_weight], dtype=torch.float32, device=device)
     criterion = nn.CrossEntropyLoss(weight=class_weights)
     optimizer = build_optimizer(model, config)
-    if int(config.get("head_warmup_epochs", 0)) and config.get("head_warmup_classifier_learning_rate") is None:
-        raise ValueError("--head-warmup-classifier-lr is required when head warmup is enabled.")
     min_backbone_lr = float(config["min_backbone_learning_rate"])
     min_classifier_lr = float(config["min_classifier_learning_rate"])
-    if config["scheduler"] == "cosine_annealing":
-        scheduler = CosineAnnealingLR(
-            optimizer, T_max=int(config["epochs"]), eta_min=float(config["cosine_eta_min"])
-        )
-    else:
-        scheduler = ReduceLROnPlateau(
-            optimizer, mode="max", factor=float(config["scheduler_factor"]),
-            patience=int(config["scheduler_patience"]), threshold=1e-3, threshold_mode="abs",
-            min_lr=[min_backbone_lr, min_backbone_lr, min_classifier_lr, min_classifier_lr],
-        )
+    scheduler = ReduceLROnPlateau(
+        optimizer, mode="max", factor=float(config["scheduler_factor"]),
+        patience=int(config["scheduler_patience"]), threshold=1e-3, threshold_mode="abs",
+        min_lr=[min_backbone_lr, min_backbone_lr, min_classifier_lr, min_classifier_lr],
+    )
 
     sampler = loaders["balanced_sampler"]
     system_config = {
@@ -484,15 +447,10 @@ def main():
         f"Batch={config['batch_size']} | Norm={config['normalization']} | Aug={config['augmentation']} | "
         f"LossWeights=(NF={nf_weight:.2f}, FL={fl_weight:.4f})"
     )
-    scheduler_desc = (
-        f"CosineAnnealingLR(T_max={config['epochs']}, eta_min={config['cosine_eta_min']})"
-        if config["scheduler"] == "cosine_annealing" else
-        f"ReduceLROnPlateau(factor={config['scheduler_factor']}, patience={config['scheduler_patience']}, "
-        f"min_backbone_lr={config['min_backbone_learning_rate']}, min_classifier_lr={config['min_classifier_learning_rate']})"
-    )
     logger.info(
-        f"Scheduler: {scheduler_desc} | Epochs={config['epochs']} | "
-        f"Selection=V1 CSS@0.50 | HeadWarmup={config.get('head_warmup_epochs', 0)}"
+        f"Scheduler: ReduceLROnPlateau(factor={config['scheduler_factor']}, patience={config['scheduler_patience']}, "
+        f"min_backbone_lr={config['min_backbone_learning_rate']}, min_classifier_lr={config['min_classifier_learning_rate']}) | "
+        f"Epochs={config['epochs']} | Selection=V1 CSS@0.50"
     )
     logger.info(
         f"Data: Train={system_config['train_original_samples']:,} "
@@ -504,7 +462,6 @@ def main():
     total_epochs = int(config["epochs"])
     for epoch in range(1, total_epochs + 1):
         epoch_start = time.perf_counter()
-        phase = set_progressive_phase(model, optimizer, config, epoch)
 
         t0 = time.perf_counter()
         train_metrics = run_epoch(model, loaders["train"], criterion, device, optimizer)
@@ -524,10 +481,7 @@ def main():
         backbone_lr = optimizer.param_groups[0]["lr"]
         classifier_lr = optimizer.param_groups[2]["lr"]
         selection_score = holdout_metrics["css"]
-        if config["scheduler"] == "cosine_annealing":
-            scheduler.step()
-        else:
-            scheduler.step(selection_score)
+        scheduler.step(selection_score)
         new_backbone_lr = optimizer.param_groups[0]["lr"]
         new_classifier_lr = optimizer.param_groups[2]["lr"]
         if sampler is not None:
@@ -566,7 +520,6 @@ def main():
             "classifier_learning_rate": classifier_lr,
             "best_holdout_css": best_holdout_css,
             "best_holdout_epoch": best_holdout_epoch,
-            "training_phase": phase,
             "best_mature_css": best_mature_css if best_mature_epoch else 0.0,
             "best_mature_epoch": best_mature_epoch,
             **{f"train/{k}": v for k, v in train_metrics.items()},
@@ -595,7 +548,7 @@ def main():
             else ""
         )
         logger.info(
-            f"Epoch {epoch:02d}/{total_epochs} | Phase={phase} | BackboneLR={backbone_lr:.2e} | ClassifierLR={classifier_lr:.2e}{cycle_info} | "
+            f"Epoch {epoch:02d}/{total_epochs} | BackboneLR={backbone_lr:.2e} | ClassifierLR={classifier_lr:.2e}{cycle_info} | "
             f"Time={epoch_seconds:.1f}s (train={train_seconds:.1f}s, v1={holdout_seconds:.1f}s)"
         )
         logger.info(format_metrics("Train", train_metrics, include_loss=True))

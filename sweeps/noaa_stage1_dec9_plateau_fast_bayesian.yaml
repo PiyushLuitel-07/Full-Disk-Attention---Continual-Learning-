@@ -1,0 +1,40 @@
+name: noaa_stage1_dec9_noaug_plateau_fast_bayesian
+program: modeling_phase2/experiment_01_stage1_full_ft/train.py
+method: bayes
+
+# Standard Stage-1 protocol: full fine-tuning, CSS at the fixed 0.50 decision
+# threshold on chronological V1, and no augmentation.
+metric:
+  name: best_holdout_css
+  goal: maximize
+
+parameters:
+  # Smaller than the prior 8e-6 ceiling, but not so small that the model
+  # remains in the all-NF solution.
+  backbone_learning_rate:
+    distribution: log_uniform_values
+    min: 0.000002
+    max: 0.000008
+  classifier_learning_rate:
+    distribution: log_uniform_values
+    min: 0.000006
+    max: 0.000020
+  weight_decay:
+    distribution: log_uniform_values
+    min: 0.10
+    max: 0.30
+  dropout:
+    distribution: uniform
+    min: 0.10
+    max: 0.30
+
+  augmentation: {value: none}
+  sampling: {value: full_training_data}
+  loss: {value: mild_weighted_cross_entropy}
+  nf_class_weight: {value: 1.0}
+  fl_class_weight: {value: 1.853991832313647}
+  batch_size: {value: 64}
+  epochs: {value: 15}
+  scheduler_patience: {value: 1}
+  scheduler_factor: {value: 0.3}
+  random_seed: {value: 42}
