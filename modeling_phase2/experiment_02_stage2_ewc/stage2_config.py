@@ -4,16 +4,16 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-LABELS_DIR = ROOT / "data_labeling" / "data_labels" / "GOES_2010_2018_NOAA_2019_2026" / "CL_Labels_noaa_dates"
+LABELS_DIR = ROOT / "data_labeling" / "data_labels" / "continual_stages_dec7_revised"
 IMAGE_DIR = ROOT / "downloaded_data" / "hmi_jpgs"
 RESULTS_DIR = ROOT / "results_phase2" / "stage2_ewc" / "runs"
 
-DEFAULT_ANCHOR = ROOT / "results_phase2" / "stage2_ewc" / "anchors" / "stage1_ewc_ready.pt"
+DEFAULT_ANCHOR = ROOT / "results_phase2" / "stage2_ewc" / "anchors" / "stage1_dec9_best_ep2_ewc_ready.pt"
 
-STAGE1_HOLDOUT_CSV = LABELS_DIR / "Stage1_holdout.csv"  # V1 (2017)
-STAGE2_TRAIN_CSV = LABELS_DIR / "Stage2_train.csv"      # 2018-01-02 .. 2023-03-08
-STAGE2_HOLDOUT_CSV = LABELS_DIR / "Stage2_holdout.csv"  # V2 (2023-03-10 .. 2023-06-30)
-TEST_CSV = LABELS_DIR / "test_2025_2026_8m.csv"          # Untouched 8-month test (2025-12-02 .. 2026-07-31)
+STAGE1_HOLDOUT_CSV = LABELS_DIR / "Stage1_holdout.csv"  # V1 (2015-03 .. 2018-12)
+STAGE2_TRAIN_CSV = LABELS_DIR / "Stage2_train.csv"      # 2020-01 .. 2023-03
+STAGE2_HOLDOUT_CSV = LABELS_DIR / "Stage2_holdout.csv"  # V2 (2023-03 .. 2023-06)
+TEST_CSV = LABELS_DIR / "test_2025_2026_8m.csv"          # Untouched final test
 
 
 CONFIG = {

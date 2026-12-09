@@ -481,7 +481,7 @@ def main():
         macro_v1_v2 = 0.5 * (v1_m["css"] + v2_m["css"])
         blr = optimizer.param_groups[0]["lr"]
         clr = optimizer.param_groups[-1]["lr"]
-        scheduler.step(macro_v1_v2)   # ← step on Macro-CSS (equal weight to V1 & V2)
+        scheduler.step(combined_m["css"])
         new_blr = optimizer.param_groups[0]["lr"]
         new_clr = optimizer.param_groups[-1]["lr"]
 
@@ -510,8 +510,8 @@ def main():
         )
         logger.info(format_metrics("V1 Retention  [track]", v1_m))
         logger.info(format_metrics("V2 Holdout    [track]", v2_m))
-        logger.info(format_metrics("Combined V1+V2 [track]", combined_m))
-        logger.info(f"  Macro Avg V1+V2 [primary] | CSS={macro_v1_v2:.4f} | V1_RetRatio={v1_ret:.3f}")
+        logger.info(format_metrics("Combined V1+V2 [primary]", combined_m))
+        logger.info(f"  Macro Avg V1+V2 [diagnostic] | CSS={macro_v1_v2:.4f} | V1_RetRatio={v1_ret:.3f}")
         if saved:
             logger.info(
                 f"  [SAVED] {', '.join(saved)} "
