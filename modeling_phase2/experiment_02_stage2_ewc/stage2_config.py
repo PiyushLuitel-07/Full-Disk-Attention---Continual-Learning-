@@ -38,7 +38,8 @@ CONFIG = {
     "replay_csv": None,
     "replay_batch_size": 8,
     "max_gradient_norm": 5.0,
-    "adapt_batchnorm_running_stats": True,
+    # Preserve Stage 1 feature normalization during Stage 2 adaptation.
+    "adapt_batchnorm_running_stats": False,
 
     "epochs": 35,
     "scheduler": "reduce_lr_on_plateau",
