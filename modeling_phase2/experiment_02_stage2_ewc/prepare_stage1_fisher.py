@@ -21,7 +21,10 @@ import wandb
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 STAGE1_DIR = ROOT / "modeling_phase2" / "experiment_01_stage1_full_ft"
-sys.path[:0] = [str(HERE), str(STAGE1_DIR)]
+# Load the Stage 1 dataset/model implementation first.  This script lives in
+# the Stage 2 directory, which also has a dataloader module with a different
+# interface.
+sys.path[:0] = [str(STAGE1_DIR), str(HERE)]
 
 from dataloader import IMAGENET_MEAN, IMAGENET_STD, MagnetogramDataset, _loader  # noqa: E402
 from ewc import (  # noqa: E402
