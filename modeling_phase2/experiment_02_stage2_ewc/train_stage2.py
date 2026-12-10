@@ -62,6 +62,7 @@ def parse_args():
     parser.add_argument("--train-csv", type=Path, default=None, help="Optional override for Stage 2 training CSV.")
     parser.add_argument("--replay-csv", type=Path, default=None, help="Optional Stage 1 replay buffer CSV.")
     parser.add_argument("--replay-batch-size", type=int, default=None, help="Replay samples per batch when --replay-csv is set.")
+    parser.add_argument("--replay-loss-weight", type=float, default=None, help="Relative per-example replay loss weight.")
     parser.add_argument("--min-year", type=int, default=None, help="Keep only Stage 2 training rows from this year onward (e.g. 2021).")
     parser.add_argument("--ewc-lambda", type=float, default=None)
     parser.add_argument("--sampling", choices=["full_training_data", "cyclic_balanced"], default=None)
@@ -111,6 +112,7 @@ def resolve_config(base_config, anchor, args):
         "train_min_year": args.min_year,
         "replay_csv": str(args.replay_csv) if args.replay_csv is not None else None,
         "replay_batch_size": args.replay_batch_size,
+        "replay_loss_weight": args.replay_loss_weight,
         "ewc_lambda": args.ewc_lambda,
         "sampling": args.sampling,
         "augmentation": args.augmentation,
@@ -247,15 +249,20 @@ def train_one_epoch(model, loader, criterion, optimizer, device, anchors, cfg, r
             if isinstance(module, _BatchNorm):
                 module.eval()
 
-    total_sum = task_sum = raw_ewc_sum = scaled_ewc_sum = grad_norm_sum = 0.0
+    total_sum = task_sum = stage2_task_sum = replay_task_sum = raw_ewc_sum = scaled_ewc_sum = grad_norm_sum = 0.0
     max_grad_norm = 0.0
     count = batches = 0
     preds, truths = [], []
     replay_iter = itertools.cycle(replay_loader) if replay_loader is not None else None
+    replay_criterion = nn.CrossEntropyLoss()
+    replay_weight = float(cfg["replay_loss_weight"])
 
     for images, labels in loader:
+        stage2_size = labels.size(0)
+        replay_size = 0
         if replay_iter is not None:
             r_images, r_labels = next(replay_iter)
+            replay_size = r_labels.size(0)
             images = torch.cat([images, r_images], dim=0)
             labels = torch.cat([labels, r_labels], dim=0)
         images = images.to(device, non_blocking=True)
@@ -263,7 +270,14 @@ def train_one_epoch(model, loader, criterion, optimizer, device, anchors, cfg, r
         optimizer.zero_grad(set_to_none=True)
 
         logits = model(images)
-        task_loss = criterion(logits, labels)
+        stage2_task_loss = criterion(logits[:stage2_size], labels[:stage2_size])
+        replay_task_loss = (
+            replay_criterion(logits[stage2_size:], labels[stage2_size:])
+            if replay_size else stage2_task_loss.new_zeros(())
+        )
+        task_loss = (
+            stage2_size * stage2_task_loss + replay_weight * replay_size * replay_task_loss
+        ) / (stage2_size + replay_weight * replay_size)
         raw_ewc = ewc_penalty(model, anchors) if cfg["ewc_lambda"] > 0 else task_loss.new_zeros(())
         scaled_ewc = 0.5 * cfg["ewc_lambda"] * raw_ewc
         total_loss = task_loss + scaled_ewc
@@ -289,6 +303,8 @@ def train_one_epoch(model, loader, criterion, optimizer, device, anchors, cfg, r
         batches += 1
         total_sum += total_loss.detach().item() * bs
         task_sum += task_loss.detach().item() * bs
+        stage2_task_sum += stage2_task_loss.detach().item() * bs
+        replay_task_sum += replay_task_loss.detach().item() * bs
         raw_ewc_sum += raw_ewc.detach().item() * bs
         scaled_ewc_sum += scaled_ewc.detach().item() * bs
         grad_norm_sum += gnorm
@@ -300,6 +316,8 @@ def train_one_epoch(model, loader, criterion, optimizer, device, anchors, cfg, r
     metrics.update({
         "loss": total_sum / count,
         "task_loss": task_sum / count,
+        "stage2_task_loss": stage2_task_sum / count,
+        "replay_task_loss": replay_task_sum / count,
         "raw_ewc_penalty": raw_ewc_sum / count,
         "ewc_loss": scaled_ewc_sum / count,
         "mean_grad_norm": grad_norm_sum / batches,
@@ -445,6 +463,11 @@ def main():
                 + f" | V1={len(v1_loader.dataset):,} | V2={len(loaders['holdout'].dataset):,}"
                 + (f" | Test={len(test_loader.dataset):,}" if test_loader is not None else " | Test=SKIPPED"))
     logger.info(f"Loss: {cfg['loss']} (NF={nf_w:.2f}, FL={fl_w:.4f}) | Epochs={cfg['epochs']}")
+    if replay_loader is not None:
+        logger.info(
+            f"Replay loss: ordinary cross-entropy | per-example weight={cfg['replay_loss_weight']:.2f} "
+            f"(Stage 2 class weighting is not applied to replay samples)"
+        )
     logger.info("=" * 85)
 
     # Epoch 0: Zero-shot Stage 1 baseline on V1, V2, combined, and Test
@@ -497,6 +520,7 @@ def main():
         logger.info(f"Epoch {epoch:02d}/{cfg['epochs']} | BLR={blr:.2e} CLR={clr:.2e} | Time={elapsed:.1f}s")
         logger.info(
             f"  Stage2 Train    | Total={train_m['loss']:.4f} Task={train_m['task_loss']:.4f} "
+            f"(S2={train_m['stage2_task_loss']:.4f}, Replay={train_m['replay_task_loss']:.4f}) "
             f"EWC={train_m['ewc_loss']:.4f} (raw={train_m['raw_ewc_penalty']:.4f}) | "
             f"CSS={train_m['css']:.4f} Prec={train_m['precision']:.4f} Rec={train_m['recall']:.4f}"
         )

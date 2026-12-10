@@ -1,0 +1,50 @@
+name: noaa_stage2_dec10_replay_mode_size_screen
+program: modeling_phase2/experiment_02_stage2_ewc/train_stage2.py
+method: grid
+metric:
+  name: best_combined_holdout/css
+  goal: maximize
+
+# Six replay-only controls: 2 buffer compositions x 3 replay batch sizes.
+# EWC stays at zero so replay mode and replay size are the only variables.
+parameters:
+  replay-csv:
+    values:
+      - data_labeling/data_labels/replay_buffers_dec10/stage1_flare_only_replay.csv
+      - data_labeling/data_labels/replay_buffers_dec10/stage1_balanced_replay.csv
+  replay-batch-size:
+    values: [2, 4, 8]
+
+command:
+  - .venv/bin/python
+  - ${program}
+  - --anchor
+  - results_phase2/stage2_ewc/anchors/stage1_dec9_best_ep2_ewc_ready.pt
+  - --ewc-lambda
+  - "0.0"
+  - --augmentation
+  - none
+  - --loss
+  - sqrt_inverse_weighted_cross_entropy
+  - --nf-weight
+  - "1.0"
+  - --backbone-lr
+  - "7.944254543832949e-06"
+  - --classifier-lr
+  - "1.3896074884381348e-05"
+  - --weight-decay
+  - "0.1965771535821511"
+  - --batch-size
+  - "64"
+  - --epochs
+  - "35"
+  - --scheduler-patience
+  - "5"
+  - --scheduler-factor
+  - "0.3"
+  - --replay-loss-weight
+  - "1.0"
+  - --freeze-bn
+  - --seed
+  - "42"
+  - ${args}
