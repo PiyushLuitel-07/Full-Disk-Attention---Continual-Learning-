@@ -38,12 +38,8 @@ from model import build_model  # noqa: E402
 
 IMAGE_DIR = ROOT / "downloaded_data" / "hmi_jpgs"
 STAGE1_TRAIN_CSV = (
-    ROOT
-    / "data_labeling"
-    / "data_labels"
-    / "GOES_2010_2018_NOAA_2019_2026"
-    / "CL_Labels_noaa_dates"
-    / "Stage1_train.csv"
+    ROOT / "data_labeling" / "data_labels"
+    / "continual_stages_dec7_revised" / "Stage1_train.csv"
 )
 DEFAULT_STAGE1_CHECKPOINT = (
     ROOT
