@@ -34,10 +34,7 @@ from ewc import (  # noqa: E402
 from model import build_model  # noqa: E402
 
 
-LABELS_DIR = (
-    ROOT / "data_labeling" / "data_labels" / "GOES_2010_2018_NOAA_2019_2026"
-    / "CL_Labels_noaa_dates"
-)
+LABELS_DIR = ROOT / "data_labeling" / "data_labels" / "continual_stages_dec7_revised"
 IMAGE_DIR = ROOT / "downloaded_data" / "hmi_jpgs"
 STAGE2_TRAIN_CSV = LABELS_DIR / "Stage2_train.csv"
 DEFAULT_CHECKPOINT = (
@@ -47,7 +44,7 @@ DEFAULT_CHECKPOINT = (
 )
 DEFAULT_OUTPUT = (
     ROOT / "results_phase2" / "stage3_ewc" / "anchors"
-    / "stage2_mature_epoch20_ewc_ready.pt"
+    / "stage2_dec9_best_combined_ep1_ewc_ready.pt"
 )
 
 WANDB_ENTITY = "piyush-luitel-texas-christian-university"

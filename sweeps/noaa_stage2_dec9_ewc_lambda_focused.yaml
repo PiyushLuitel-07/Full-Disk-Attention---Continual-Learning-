@@ -12,8 +12,10 @@ parameters:
   ewc-lambda:
     values: [0.05, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 25.0, 100.0]
 
-# All non-EWC choices exactly match the selected Stage 1 recipe.  The Stage 2
-# script uses revised Dec-7 splits and selects checkpoints by pooled V1+V2 CSS.
+# All optimizer choices match the selected Stage-1 recipe.  The flare weight is
+# deliberately omitted: Stage 2 computes its own sqrt(NF / FL) value from its
+# current, unaugmented training split (sqrt(23,531 / 3,781) = 2.4947).
+# Checkpoints are selected only by pooled V1+V2 CSS.
 command:
   - .venv/bin/python
   - ${program}
@@ -25,8 +27,6 @@ command:
   - sqrt_inverse_weighted_cross_entropy
   - --nf-weight
   - "1.0"
-  - --fl-weight
-  - "1.853991832313647"
   - --backbone-lr
   - "7.944254543832949e-06"
   - --classifier-lr

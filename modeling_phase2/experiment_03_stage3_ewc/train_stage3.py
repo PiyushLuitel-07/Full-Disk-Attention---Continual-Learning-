@@ -90,6 +90,9 @@ def parse_args():
     parser.add_argument("--backbone-lr", "--backbone_lr", type=float, default=None)
     parser.add_argument("--classifier-lr", "--classifier_lr", type=float, default=None)
     parser.add_argument("--weight-decay", "--weight_decay", type=float, default=None)
+    parser.add_argument("--loss", choices=["sqrt_inverse_weighted_cross_entropy", "mild_weighted_cross_entropy", "ordinary_cross_entropy"], default=None)
+    parser.add_argument("--nf-weight", "--nf_class_weight", dest="nf_weight", type=float, default=None)
+    parser.add_argument("--fl-weight", "--fl_class_weight", dest="fl_weight", type=float, default=None)
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--batch-size", "--batch_size", type=int, default=None)
     parser.add_argument("--scheduler-patience", "--scheduler_patience", type=int, default=None)
@@ -108,7 +111,7 @@ def config_from(anchor, args):
     if args.trial_preset:
         args.cl_mode, args.ewc_lambda_stage1, args.ewc_lambda_stage2, args.replay_per_stage = TRIAL_PRESETS[args.trial_preset]
     source = anchor.get("source_stage2_config", anchor.get("source_stage1_config", {}))
-    for key in ("model", "classifier_hidden_dim", "dropout", "bn_momentum", "freeze_backbone", "trainable_backbone_blocks", "image_size", "normalization"):
+    for key in ("model", "classifier_hidden_dim", "dropout", "bn_momentum", "freeze_backbone", "trainable_backbone_blocks", "image_size", "normalization", "loss", "nf_class_weight", "fl_class_weight"):
         if key in source:
             cfg[key] = source[key]
     cfg["mean"] = list(source.get("mean", IMAGENET_MEAN))
@@ -121,6 +124,9 @@ def config_from(anchor, args):
         "backbone_learning_rate": args.backbone_lr,
         "classifier_learning_rate": args.classifier_lr,
         "weight_decay": args.weight_decay,
+        "loss": args.loss,
+        "nf_class_weight": args.nf_weight,
+        "fl_class_weight": args.fl_weight,
         "epochs": args.epochs,
         "batch_size": args.batch_size,
         "scheduler_patience": args.scheduler_patience,
@@ -265,6 +271,16 @@ def optimizer_for(model, cfg):
     ])
 
 
+def criterion_for(cfg, device):
+    """Use the Stage-1/2 class-weighted CE recipe without changing the data prior."""
+    if cfg["loss"] == "ordinary_cross_entropy":
+        weights = (1.0, 1.0)
+    else:
+        weights = (float(cfg["nf_class_weight"]), float(cfg["fl_class_weight"]))
+    cfg["nf_class_weight"], cfg["fl_class_weight"] = weights
+    return nn.CrossEntropyLoss(weight=torch.tensor(weights, dtype=torch.float32, device=device))
+
+
 def save(path, model, epoch, metrics, anchor, cfg):
     torch.save({
         "completed_stage": 3,
@@ -338,7 +354,7 @@ def main():
     model = build_model(pretrained=False, freeze_backbone=bool(cfg.get("freeze_backbone", False)), trainable_backbone_blocks=int(cfg.get("trainable_backbone_blocks", 2)), hidden_dim=int(cfg.get("classifier_hidden_dim", 1280)), dropout=float(cfg.get("dropout", 0.2)), bn_momentum=cfg.get("bn_momentum", 0.1)).to(device)
     model.load_state_dict(anchor["model_state_dict"], strict=True)
     anchors = [move_ewc_anchor_to_device(item, device) for item in anchor["ewc_history"]] if any((cfg["ewc_lambda_stage1"], cfg["ewc_lambda_stage2"])) else []
-    criterion = nn.CrossEntropyLoss()
+    criterion = criterion_for(cfg, device)
     optimizer = optimizer_for(model, cfg)
     scheduler = ReduceLROnPlateau(optimizer, mode="max", factor=cfg["scheduler_factor"], patience=cfg["scheduler_patience"])
     (run_dir / "config.json").write_text(json.dumps(cfg, indent=2), encoding="utf-8")
@@ -351,6 +367,7 @@ def main():
     logger.info(f"Anchor: {args.anchor} | CL mode={cfg['cl_mode']} | EWC lambdas: S1={cfg['ewc_lambda_stage1']:g}, S2={cfg['ewc_lambda_stage2']:g}")
     logger.info(f"Mixed batch: Stage3={loaders['stage3_batch_size']} | S1 replay={cfg['stage1_replay_batch_size']} | S2 replay={cfg['stage2_replay_batch_size']} | total={cfg['batch_size']} | replay={cfg['replay_mode']}")
     logger.info(f"BN running stats: {'adapt' if cfg['adapt_batchnorm_running_stats'] else 'frozen'} | Test: {'ENABLED' if test else 'SKIPPED'}")
+    logger.info(f"Loss: {cfg['loss']} | Loss weights: NF={cfg['nf_class_weight']:.4f}, FL={cfg['fl_class_weight']:.4f}")
     ep0 = {"v1": evaluate(model, v1, criterion, device), "v2": evaluate(model, v2, criterion, device), "v3": evaluate(model, v3, criterion, device), "combined": evaluate(model, combined, criterion, device)}
     logger.info("Epoch 00 (Stage 2 mature zero-shot):")
     for name, metrics in ep0.items(): log_metrics(logger, name.upper(), metrics)
@@ -385,7 +402,9 @@ def main():
     logger.info("=" * 85)
     logger.info("FINAL CHECKPOINT EVALUATIONS")
     for name, epoch, path in checkpoints:
-        if path is not None:
+        if path is None:
+            model.load_state_dict(anchor["model_state_dict"], strict=True)
+        else:
             state = torch.load(path, map_location=device, weights_only=False); model.load_state_dict(state["model_state_dict"]); epoch = state["epoch"]
         all_metrics = {"v1": evaluate(model, v1, criterion, device), "v2": evaluate(model, v2, criterion, device), "v3": evaluate(model, v3, criterion, device), "combined_v1v2v3": evaluate(model, combined, criterion, device)}
         macro = sum(all_metrics[split]["css"] for split in ("v1", "v2", "v3")) / 3.0

@@ -4,14 +4,13 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-LABELS_DIR = ROOT / "data_labeling" / "data_labels" / "GOES_2010_2018_NOAA_2019_2026" / "CL_Labels_noaa_dates"
+LABELS_DIR = ROOT / "data_labeling" / "data_labels" / "continual_stages_dec7_revised"
 IMAGE_DIR = ROOT / "downloaded_data" / "hmi_jpgs"
 RESULTS_DIR = ROOT / "results_phase2" / "stage3_ewc" / "runs"
 
-# The final Stage-3 sweep should explicitly pass the Fisher anchor made from
-# the selected Stage-2 Top-1 checkpoint.  This legacy pilot default remains
-# only for backwards compatibility with earlier exploratory runs.
-DEFAULT_ANCHOR = ROOT / "results_phase2" / "stage3_ewc" / "anchors" / "stage2_mature_epoch20_ewc_ready.pt"
+# Build this anchor from the selected Stage-2 checkpoint with
+# ``prepare_stage2_fisher.py`` before launching any Stage-3 trial.
+DEFAULT_ANCHOR = ROOT / "results_phase2" / "stage3_ewc" / "anchors" / "stage2_dec9_best_combined_ep1_ewc_ready.pt"
 STAGE1_HOLDOUT_CSV = LABELS_DIR / "Stage1_holdout.csv"
 STAGE2_HOLDOUT_CSV = LABELS_DIR / "Stage2_holdout.csv"
 STAGE3_TRAIN_CSV = LABELS_DIR / "Stage3_train.csv"
@@ -35,6 +34,9 @@ CONFIG = {
     "backbone_learning_rate": 2e-6,
     "classifier_learning_rate": 1.5e-5,
     "weight_decay": 0.1,
+    "loss": "sqrt_inverse_weighted_cross_entropy",
+    "nf_class_weight": 1.0,
+    "fl_class_weight": 1.853991832313647,
     "max_gradient_norm": 5.0,
     "epochs": 20,
     "scheduler_patience": 5,
