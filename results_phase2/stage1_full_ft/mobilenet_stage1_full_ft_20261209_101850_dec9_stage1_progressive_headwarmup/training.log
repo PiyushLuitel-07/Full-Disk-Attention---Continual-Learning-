@@ -1,0 +1,55 @@
+2026-12-09 10:18:51 | =====================================================================================
+2026-12-09 10:18:51 | Phase 2 Stage 1 Full Fine-Tuning | Run Dir: /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage1_full_ft/mobilenet_stage1_full_ft_20261209_101850_dec9_stage1_progressive_headwarmup
+2026-12-09 10:18:51 | Device: cuda:0 (NVIDIA A100-SXM4-80GB) | PyTorch: 2.13.0+cu130 | Seed: 42
+2026-12-09 10:18:51 | Model: mobilenet_v3_large | freeze_backbone=False | dropout=0.211 | bn_momentum=0.1 | Params: 4,204,594/4,204,594
+2026-12-09 10:18:51 | Optimizer: adamw | Backbone LR=1.5e-06 | Classifier LR=1.5e-05 | WD=0.17 | Batch=64 | Norm=imagenet | Aug=none | LossWeights=(NF=1.00, FL=1.8540)
+2026-12-09 10:18:51 | Scheduler: ReduceLROnPlateau(factor=0.3, patience=5, min_backbone_lr=1e-08, min_classifier_lr=1e-07) | Epochs=10 | Selection=V1 CSS@0.50 | HeadWarmup=2
+2026-12-09 10:18:51 | Data: Train=31,061 (FL=7,000, NF=24,061, Sampling=full_training_data, PerEpoch=31,061) | Holdout V1=32,225 | Test=5,557
+2026-12-09 10:18:51 | =====================================================================================
+2026-12-09 10:20:22 | Epoch 01/10 | Phase=head_warmup | BackboneLR=1.50e-06 | ClassifierLR=5.00e-04 | Time=91.1s (train=48.6s, v1=42.5s)
+2026-12-09 10:20:22 |   Train           | Loss=1501263.0000 | CSS=0.0315 TSS=0.0321 HSS=0.0309 F1=0.2606 | Prec=0.2477 Rec=0.2749 Acc=0.6485
+2026-12-09 10:20:22 |   Holdout V1      | Loss=6.1193 | CSS=0.0000 TSS=-0.0056 HSS=-0.0052 F1=0.0609 | Prec=0.0563 Rec=0.0663 Acc=0.8756
+2026-12-09 10:20:22 |   [CHECKPOINT SAVED] best_holdout (Best V1 CSS=0.0000 @ ep 1)
+2026-12-09 10:21:57 | Epoch 02/10 | Phase=head_warmup | BackboneLR=1.50e-06 | ClassifierLR=5.00e-04 | Time=94.1s (train=45.1s, v1=49.1s)
+2026-12-09 10:21:57 |   Train           | Loss=18.6279 | CSS=0.0126 TSS=0.0103 HSS=0.0153 F1=0.0486 | Prec=0.3239 Rec=0.0263 Acc=0.7682
+2026-12-09 10:21:57 |   Holdout V1      | Loss=31.6438 | CSS=0.0000 TSS=-0.0004 HSS=-0.0008 F1=0.0010 | Prec=0.0345 Rec=0.0005 Acc=0.9383
+2026-12-09 10:26:24 | Epoch 03/10 | Phase=full_finetuning | BackboneLR=1.50e-06 | ClassifierLR=1.50e-05 | Time=267.5s (train=224.8s, v1=42.5s)
+2026-12-09 10:26:24 |   Train           | Loss=0.6226 | CSS=0.0273 TSS=0.0223 HSS=0.0335 F1=0.0573 | Prec=0.5248 Rec=0.0303 Acc=0.7753
+2026-12-09 10:26:24 |   Holdout V1      | Loss=0.2769 | CSS=0.0188 TSS=0.0140 HSS=0.0252 F1=0.0310 | Prec=0.3137 Rec=0.0163 Acc=0.9380
+2026-12-09 10:26:24 |   [CHECKPOINT SAVED] best_holdout (Best V1 CSS=0.0188 @ ep 3)
+2026-12-09 10:29:46 | Epoch 04/10 | Phase=full_finetuning | BackboneLR=1.50e-06 | ClassifierLR=1.50e-05 | Time=201.9s (train=160.4s, v1=41.3s)
+2026-12-09 10:29:46 |   Train           | Loss=0.5572 | CSS=0.2707 TSS=0.2556 HSS=0.2866 F1=0.4184 | Prec=0.5104 Rec=0.3546 Acc=0.7779
+2026-12-09 10:29:46 |   Holdout V1      | Loss=0.2221 | CSS=0.1054 TSS=0.0847 HSS=0.1311 F1=0.1518 | Prec=0.3878 Rec=0.0944 Acc=0.9359
+2026-12-09 10:29:46 |   [CHECKPOINT SAVED] best_holdout (Best V1 CSS=0.1054 @ ep 4)
+2026-12-09 10:32:21 | Epoch 05/10 | Phase=full_finetuning | BackboneLR=1.50e-06 | ClassifierLR=1.50e-05 | Time=154.9s (train=114.3s, v1=40.4s)
+2026-12-09 10:32:21 |   Train           | Loss=0.5274 | CSS=0.3394 TSS=0.3311 HSS=0.3480 F1=0.4841 | Prec=0.5225 Rec=0.4510 Acc=0.7834
+2026-12-09 10:32:21 |   Holdout V1      | Loss=0.2173 | CSS=0.1553 TSS=0.1293 HSS=0.1865 F1=0.2118 | Prec=0.4139 Rec=0.1423 Acc=0.9356
+2026-12-09 10:32:21 |   [CHECKPOINT SAVED] best_holdout (Best V1 CSS=0.1553 @ ep 5)
+2026-12-09 10:34:58 | Epoch 06/10 | Phase=full_finetuning | BackboneLR=1.50e-06 | ClassifierLR=1.50e-05 | Time=157.5s (train=114.9s, v1=42.5s)
+2026-12-09 10:34:58 |   Train           | Loss=0.5106 | CSS=0.3770 TSS=0.3705 HSS=0.3835 F1=0.5155 | Prec=0.5427 Rec=0.4909 Acc=0.7921
+2026-12-09 10:34:58 |   Holdout V1      | Loss=0.2167 | CSS=0.2072 TSS=0.1808 HSS=0.2375 F1=0.2680 | Prec=0.4081 Rec=0.1995 Acc=0.9337
+2026-12-09 10:34:58 |   [CHECKPOINT SAVED] best_holdout (Best V1 CSS=0.2072 @ ep 6)
+2026-12-09 10:37:30 | Epoch 07/10 | Phase=full_finetuning | BackboneLR=1.50e-06 | ClassifierLR=1.50e-05 | Time=152.1s (train=111.4s, v1=40.5s)
+2026-12-09 10:37:30 |   Train           | Loss=0.5008 | CSS=0.3993 TSS=0.3952 HSS=0.4034 F1=0.5339 | Prec=0.5500 Rec=0.5187 Acc=0.7959
+2026-12-09 10:37:30 |   Holdout V1      | Loss=0.2175 | CSS=0.2113 TSS=0.1849 HSS=0.2413 F1=0.2721 | Prec=0.4082 Rec=0.2041 Acc=0.9336
+2026-12-09 10:37:30 |   [CHECKPOINT SAVED] best_holdout (Best V1 CSS=0.2113 @ ep 7)
+2026-12-09 10:39:56 | Epoch 08/10 | Phase=full_finetuning | BackboneLR=1.50e-06 | ClassifierLR=1.50e-05 | Time=145.3s (train=105.2s, v1=40.2s)
+2026-12-09 10:39:56 |   Train           | Loss=0.4910 | CSS=0.4200 TSS=0.4173 HSS=0.4227 F1=0.5504 | Prec=0.5608 Rec=0.5404 Acc=0.8010
+2026-12-09 10:39:56 |   Holdout V1      | Loss=0.2139 | CSS=0.2005 TSS=0.1734 HSS=0.2319 F1=0.2614 | Prec=0.4146 Rec=0.1908 Acc=0.9344
+2026-12-09 10:42:25 | Epoch 09/10 | Phase=full_finetuning | BackboneLR=1.50e-06 | ClassifierLR=1.50e-05 | Time=149.1s (train=106.7s, v1=42.4s)
+2026-12-09 10:42:25 |   Train           | Loss=0.4806 | CSS=0.4307 TSS=0.4286 HSS=0.4328 F1=0.5588 | Prec=0.5668 Rec=0.5511 Acc=0.8039
+2026-12-09 10:42:25 |   Holdout V1      | Loss=0.2128 | CSS=0.2103 TSS=0.1832 HSS=0.2415 F1=0.2716 | Prec=0.4162 Rec=0.2015 Acc=0.9342
+2026-12-09 10:44:56 | Epoch 10/10 | Phase=full_finetuning | BackboneLR=1.50e-06 | ClassifierLR=1.50e-05 | Time=151.3s (train=107.5s, v1=43.5s)
+2026-12-09 10:44:56 |   Train           | Loss=0.4693 | CSS=0.4518 TSS=0.4508 HSS=0.4527 F1=0.5753 | Prec=0.5788 Rec=0.5719 Acc=0.8097
+2026-12-09 10:44:56 |   Holdout V1      | Loss=0.2128 | CSS=0.2262 TSS=0.2009 HSS=0.2548 F1=0.2868 | Prec=0.4054 Rec=0.2219 Acc=0.9329
+2026-12-09 10:44:56 |   [CHECKPOINT SAVED] best_holdout, last_epoch (Best V1 CSS=0.2262 @ ep 10)
+2026-12-09 10:44:56 | =====================================================================================
+2026-12-09 10:44:56 | FINAL CHECKPOINT EVALUATIONS (Holdout V1 & Untouched Test Set)
+2026-12-09 10:45:46 | Checkpoint [best_holdout] (Epoch 10):
+2026-12-09 10:45:46 |     Holdout V1    | Loss=0.2128 | CSS=0.2262 TSS=0.2009 HSS=0.2548 F1=0.2868 | Prec=0.4054 Rec=0.2219 Acc=0.9329
+2026-12-09 10:45:46 |     Test Set      | Loss=0.7210 | CSS=0.1775 TSS=0.1703 HSS=0.1850 F1=0.3999 | Prec=0.4867 Rec=0.3393 Acc=0.6732
+2026-12-09 10:46:36 | Checkpoint [last_epoch] (Epoch 10):
+2026-12-09 10:46:36 |     Holdout V1    | Loss=0.2128 | CSS=0.2262 TSS=0.2009 HSS=0.2548 F1=0.2868 | Prec=0.4054 Rec=0.2219 Acc=0.9329
+2026-12-09 10:46:36 |     Test Set      | Loss=0.7210 | CSS=0.1775 TSS=0.1703 HSS=0.1850 F1=0.3999 | Prec=0.4867 Rec=0.3393 Acc=0.6732
+2026-12-09 10:46:38 | Logged training curves figure to W&B.
+2026-12-09 10:46:38 | =====================================================================================

@@ -1,0 +1,82 @@
+2026-11-29 22:26:56 | =====================================================================================
+2026-11-29 22:26:56 | Phase 2 Stage 2 EWC | Run Dir: /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage2_ewc/runs/mobilenet_stage2_ewc_20261129_222648_replay8_full_flexpand_fbn_lam0
+2026-11-29 22:26:56 | Anchor: /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage2_ewc/anchors/stage1_ewc_ready.pt
+2026-11-29 22:26:56 | Device: cuda:0 | Seed: 42 | EWC lambda=0 | Adapt BN=False
+2026-11-29 22:26:56 | Optimizer: adamw | Backbone LR=2e-06 | Classifier LR=1.5e-05 | WD=0.1
+2026-11-29 22:26:56 | Data: Stage2_train=55,469 (FL=15,124, NF=40,345) [FL expanded 4x from 3,781 originals] | V1=8,230 | V2=2,675 | Test=5,556
+2026-11-29 22:26:56 | Loss: ordinary_cross_entropy (NF=1.00, FL=1.0000) | Epochs=35
+2026-11-29 22:26:56 | =====================================================================================
+2026-11-29 22:27:53 | Epoch 00 (Stage 1 Zero-Shot Baseline):
+2026-11-29 22:27:53 |   V1 Holdout      | Loss=0.1228 | CSS=0.5814 AUC=0.8731 TSS=0.5877 HSS=0.5752 F1=0.5926 | Prec=0.5797 Rec=0.6061 FPR=0.0184
+2026-11-29 22:27:53 |   V2 Holdout      | Loss=0.8566 | CSS=0.0646 AUC=0.5810 TSS=0.0630 HSS=0.0663 F1=0.3502 | Prec=0.5072 Rec=0.2674 FPR=0.2044
+2026-11-29 22:27:53 |   Test (8m)       | Loss=0.7716 | CSS=0.1742 AUC=0.6292 TSS=0.1651 HSS=0.1838 F1=0.3833 | Prec=0.5032 Rec=0.3096 FPR=0.1444
+Traceback (most recent call last):
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_02_stage2_ewc/train_stage2.py", line 556, in <module>
+    main()
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_02_stage2_ewc/train_stage2.py", line 447, in main
+    train_m = train_one_epoch(model, train_loader, criterion, optimizer, device, anchors, cfg, replay_loader=replay_loader)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_02_stage2_ewc/train_stage2.py", line 262, in train_one_epoch
+    logits = model(images)
+             ^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1789, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torchvision/models/mobilenetv3.py", line 221, in forward
+    return self._forward_impl(x)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torchvision/models/mobilenetv3.py", line 211, in _forward_impl
+    x = self.features(x)
+        ^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1789, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/container.py", line 253, in forward
+    input = module(input)
+            ^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1789, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torchvision/models/mobilenetv3.py", line 112, in forward
+    result = self.block(input)
+             ^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1789, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/container.py", line 253, in forward
+    input = module(input)
+            ^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1789, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/container.py", line 253, in forward
+    input = module(input)
+            ^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1789, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/conv.py", line 565, in forward
+    return self._conv_forward(input, self.weight, self.bias)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/conv.py", line 560, in _conv_forward
+    return F.conv2d(
+           ^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 288.00 MiB. GPU 0 has a total capacity of 79.25 GiB of which 214.88 MiB is free. Process 3682635 has 18.41 GiB memory in use. Process 4137649 has 14.73 GiB memory in use. Process 165765 has 18.11 GiB memory in use. Process 185901 has 11.71 GiB memory in use. Process 196654 has 5.98 GiB memory in use. Including non-PyTorch memory, this process has 5.24 GiB memory in use. Process 200441 has 4.74 GiB memory in use. Of the allocated memory 4.68 GiB is allocated by PyTorch, and 65.52 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)

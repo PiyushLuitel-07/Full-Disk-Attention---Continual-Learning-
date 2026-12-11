@@ -1,0 +1,60 @@
+2026-11-26 20:25:40 | =====================================================================================
+2026-11-26 20:25:40 | Phase 2 Stage 1 Full Fine-Tuning | Run Dir: /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage1_full_ft/mobilenet_stage1_full_ft_20261126_202539
+2026-11-26 20:25:40 | Device: cuda:0 (NVIDIA A100-SXM4-80GB) | PyTorch: 2.13.0+cu130 | Seed: 42
+2026-11-26 20:25:40 | Model: mobilenet_v3_large | freeze_backbone=False | dropout=0 | bn_momentum=0.1 | Params: 4,204,594/4,204,594
+2026-11-26 20:25:40 | Optimizer: adamw | Backbone LR=1.36e-06 | Classifier LR=2.73e-05 | WD=0.0533 | Batch=64 | Norm=imagenet | Aug=none | LossWeights=(NF=1.0, FL=1.99)
+2026-11-26 20:25:40 | Scheduler: ReduceLROnPlateau(factor=0.3, patience=5, min_backbone_lr=1e-08, min_classifier_lr=1e-07) | Epochs=40
+2026-11-26 20:25:40 | Data: Train=29,666 (FL=6,731, NF=22,935, Sampling=full_training_data, PerEpoch=29,666) | Holdout V1=8,487 | Test=9,187
+2026-11-26 20:25:40 | =====================================================================================
+Exception in thread Thread-1 (_pin_memory_loop):
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/threading.py", line 1073, in _bootstrap_inner
+    self.run()
+  File "/usr/lib/python3.12/threading.py", line 1010, in run
+    self._target(*self._args, **self._kwargs)
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/utils/data/_utils/pin_memory.py", line 52, in _pin_memory_loop
+    do_one_step()
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/utils/data/_utils/pin_memory.py", line 28, in do_one_step
+Traceback (most recent call last):
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_01_stage1_full_ft/train.py", line 502, in <module>
+    main()
+    return _ForkingPickler.loads(res)  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_01_stage1_full_ft/train.py", line 370, in main
+    train_metrics = run_epoch(model, loaders["train"], criterion, device, optimizer)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_01_stage1_full_ft/train.py", line 108, in run_epoch
+    for images, batch_targets in loader:
+
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/utils/data/dataloader.py", line 725, in __next__
+    data = self._next_data()
+           ^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/multiprocessing/reductions.py", line 538, in rebuild_storage_fd
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/utils/data/dataloader.py", line 1505, in _next_data
+    idx, data = self._get_data()
+                ^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/utils/data/dataloader.py", line 1454, in _get_data
+    success, data = self._try_get_data()
+                    ^^^^^^^^^^^^^^^^^^^^
+    fd = df.detach()  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/utils/data/dataloader.py", line 1291, in _try_get_data
+    data = self._data_queue.get(timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+         ^^^^^^^^^^^  File "/usr/lib/python3.12/queue.py", line 180, in get
+    self.not_empty.wait(remaining)
+
+  File "/usr/lib/python3.12/threading.py", line 359, in wait
+    gotit = waiter.acquire(True, timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/multiprocessing/resource_sharer.py", line 57, in detach
+    with _resource_sharer.get_connection(self._id) as conn:KeyboardInterrupt
+
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/multiprocessing/resource_sharer.py", line 86, in get_connection
+    c = Client(address, authkey=process.current_process().authkey)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 519, in Client
+    c = SocketClient(address)
+        ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 647, in SocketClient
+    s.connect(address)
+FileNotFoundError: [Errno 2] No such file or directory

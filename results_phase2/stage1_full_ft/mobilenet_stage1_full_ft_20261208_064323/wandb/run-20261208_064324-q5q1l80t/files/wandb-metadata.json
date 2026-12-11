@@ -1,0 +1,62 @@
+{
+  "os": "Linux-6.8.0-55-generic-x86_64-with-glibc2.39",
+  "python": "CPython 3.12.3",
+  "startedAt": "2026-12-08T11:43:24.086053Z",
+  "args": [
+    "--augmentation=none",
+    "--backbone_learning_rate=4.430291801603511e-06",
+    "--batch_size=64",
+    "--classifier_learning_rate=1.2294708742393658e-05",
+    "--dropout=0.24748254767696692",
+    "--epochs=35",
+    "--loss=sqrt_inverse_weighted_cross_entropy",
+    "--nf_class_weight=1",
+    "--random_seed=42",
+    "--sampling=full_training_data",
+    "--scheduler_factor=0.3",
+    "--scheduler_patience=5",
+    "--weight_decay=0.13551178228191463"
+  ],
+  "program": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_01_stage1_full_ft/train.py",
+  "codePath": "modeling_phase2/experiment_01_stage1_full_ft/train.py",
+  "codePathLocal": "modeling_phase2/experiment_01_stage1_full_ft/train.py",
+  "git": {
+    "remote": "git@github.com:PiyushLuitel-07/Full-Disk-Attention---Continual-Learning-.git",
+    "commit": "887f40396e078e36f5c12bce0b3506333aa189ce"
+  },
+  "email": "piyush.luitel@tcu.edu",
+  "root": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage1_full_ft/mobilenet_stage1_full_ft_20261208_064323",
+  "host": "nova",
+  "executable": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/bin/python",
+  "cpu_count": 96,
+  "cpu_count_logical": 192,
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "gpu_count": 2,
+  "disk": {
+    "/": {
+      "total": "30237158154240",
+      "used": "6471694229504"
+    }
+  },
+  "memory": {
+    "total": "270093746176"
+  },
+  "gpu_nvidia": [
+    {
+      "name": "NVIDIA A100-SXM4-80GB",
+      "memoryTotal": "85899345920",
+      "cudaCores": 6912,
+      "architecture": "Ampere",
+      "uuid": "GPU-7f3541aa-25c3-b819-7598-d9fc96759313"
+    },
+    {
+      "name": "NVIDIA A100-SXM4-80GB",
+      "memoryTotal": "85899345920",
+      "cudaCores": 6912,
+      "architecture": "Ampere",
+      "uuid": "GPU-70f725f4-a43a-c884-15a8-8256dee631af"
+    }
+  ],
+  "cudaVersion": "13.0",
+  "writerId": "l0mvln87xogsgp2vk2opujcccv7obv87"
+}

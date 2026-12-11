@@ -1,0 +1,57 @@
+2026-12-09 16:31:03 | =====================================================================================
+2026-12-09 16:31:03 | Phase 2 Stage 2 EWC | Run Dir: /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage2_ewc/runs/mobilenet_stage2_ewc_20261209_163102_dec9_stage2_naive_sequential_stage1_recipe
+2026-12-09 16:31:03 | Anchor: results_phase2/stage2_ewc/anchors/stage1_dec9_best_ep2_ewc_ready.pt
+2026-12-09 16:31:03 | Device: cuda:0 | Seed: 42 | EWC lambda=0 | Adapt BN=True
+2026-12-09 16:31:03 | Optimizer: adamw | Backbone LR=7.944254543832949e-06 | Classifier LR=1.3896074884381348e-05 | WD=0.1965771535821511
+2026-12-09 16:31:03 | Data: Stage2_train=44,126 (FL=3,781, NF=40,345) | V1=8,230 | V2=2,675 | Test=SKIPPED
+2026-12-09 16:31:03 | Loss: sqrt_inverse_weighted_cross_entropy (NF=1.00, FL=1.8540) | Epochs=35
+2026-12-09 16:31:03 | =====================================================================================
+2026-12-09 16:31:35 | Epoch 00 (Stage 1 Zero-Shot Baseline):
+2026-12-09 16:31:35 |   V1 Holdout      | Loss=0.2106 | CSS=0.5738 AUC=0.8959 TSS=0.6407 HSS=0.5139 F1=0.5373 | Prec=0.4460 Rec=0.6758 FPR=0.0351
+2026-12-09 16:31:35 |   V2 Holdout      | Loss=0.6968 | CSS=0.1952 AUC=0.6312 TSS=0.1958 HSS=0.1946 F1=0.5587 | Prec=0.5443 Rec=0.5739 FPR=0.3781
+2026-12-09 16:31:35 |   Combined V1+V2  | Loss=0.3289 | CSS=0.4907 AUC=0.8813 TSS=0.5064 HSS=0.4755 F1=0.5532 | Prec=0.5161 Rec=0.5962 FPR=0.0897
+2026-12-09 16:31:35 |   Macro Avg V1+V2 | CSS=0.3845
+2026-12-09 16:34:43 | Epoch 01/35 | BLR=7.94e-06 CLR=1.39e-05 | Time=188.0s
+2026-12-09 16:34:43 |   Stage2 Train    | Total=0.2215 Task=0.2215 EWC=0.0000 (raw=0.0000) | CSS=0.5167 Prec=0.5107 Rec=0.5864
+2026-12-09 16:34:43 |   V1 Retention  [track] | Loss=0.1513 | CSS=0.1840 AUC=0.8554 TSS=0.1419 HSS=0.2385 F1=0.2467 | Prec=0.9216 Rec=0.1424 FPR=0.0005
+2026-12-09 16:34:43 |   V2 Holdout    [track] | Loss=0.6824 | CSS=0.1511 AUC=0.6243 TSS=0.1568 HSS=0.1456 F1=0.6223 | Prec=0.4912 Rec=0.8489 FPR=0.6921
+2026-12-09 16:34:43 |   Combined V1+V2 [track] | Loss=0.2819 | CSS=0.5416 AUC=0.8952 TSS=0.5836 HSS=0.5026 F1=0.5825 | Prec=0.5017 Rec=0.6943 FPR=0.1107
+2026-12-09 16:34:43 |   Macro Avg V1+V2 [primary] | CSS=0.1675 | V1_RetRatio=0.321
+2026-12-09 16:34:43 |   [SAVED] best_macro, best_combined (Best Macro=0.1675@ep1, Best Combined=0.5416@ep1)
+2026-12-09 16:37:48 | Epoch 02/35 | BLR=7.94e-06 CLR=1.39e-05 | Time=184.5s
+2026-12-09 16:37:48 |   Stage2 Train    | Total=0.1916 Task=0.1916 EWC=0.0000 (raw=0.0000) | CSS=0.6055 Prec=0.5907 Rec=0.6660
+2026-12-09 16:37:48 |   V1 Retention  [track] | Loss=0.1605 | CSS=0.2733 AUC=0.8331 TSS=0.2279 HSS=0.3278 F1=0.3422 | Prec=0.6417 Rec=0.2333 FPR=0.0054
+2026-12-09 16:37:48 |   V2 Holdout    [track] | Loss=0.7488 | CSS=0.1358 AUC=0.6066 TSS=0.1410 HSS=0.1308 F1=0.6159 | Prec=0.4860 Rec=0.8404 FPR=0.6994
+2026-12-09 16:37:48 |   Combined V1+V2 [track] | Loss=0.3056 | CSS=0.5443 AUC=0.8887 TSS=0.5915 HSS=0.5008 F1=0.5821 | Prec=0.4944 Rec=0.7076 FPR=0.1161
+2026-12-09 16:37:48 |   Macro Avg V1+V2 [primary] | CSS=0.2046 | V1_RetRatio=0.476
+2026-12-09 16:37:48 |   [SAVED] best_macro, best_combined (Best Macro=0.2046@ep2, Best Combined=0.5443@ep2)
+2026-12-09 16:40:53 | Epoch 03/35 | BLR=7.94e-06 CLR=1.39e-05 | Time=184.8s
+2026-12-09 16:40:53 |   Stage2 Train    | Total=0.1628 Task=0.1628 EWC=0.0000 (raw=0.0000) | CSS=0.6593 Prec=0.6528 Rec=0.7067
+2026-12-09 16:40:53 |   V1 Retention  [track] | Loss=0.2087 | CSS=0.0659 AUC=0.8335 TSS=0.0496 HSS=0.0875 F1=0.0939 | Prec=0.5312 Rec=0.0515 FPR=0.0019
+2026-12-09 16:40:53 |   V2 Holdout    [track] | Loss=0.8293 | CSS=0.1304 AUC=0.5965 TSS=0.1344 HSS=0.1265 F1=0.5987 | Prec=0.4877 Rec=0.7750 FPR=0.6406
+2026-12-09 16:40:53 |   Combined V1+V2 [track] | Loss=0.3620 | CSS=0.4869 AUC=0.8860 TSS=0.5131 HSS=0.4621 F1=0.5451 | Prec=0.4884 Rec=0.6167 FPR=0.1037
+2026-12-09 16:40:53 |   Macro Avg V1+V2 [primary] | CSS=0.0981 | V1_RetRatio=0.115
+2026-12-09 16:43:59 | Epoch 04/35 | BLR=7.94e-06 CLR=1.39e-05 | Time=186.7s
+2026-12-09 16:43:59 |   Stage2 Train    | Total=0.1307 Task=0.1307 EWC=0.0000 (raw=0.0000) | CSS=0.7390 Prec=0.7286 Rec=0.7773
+2026-12-09 16:43:59 |   V1 Retention  [track] | Loss=0.2525 | CSS=0.0381 AUC=0.8197 TSS=0.0284 HSS=0.0510 F1=0.0563 | Prec=0.4000 Rec=0.0303 FPR=0.0019
+2026-12-09 16:43:59 |   V2 Holdout    [track] | Loss=0.9368 | CSS=0.1030 AUC=0.5731 TSS=0.1053 HSS=0.1007 F1=0.5667 | Prec=0.4816 Rec=0.6885 FPR=0.5832
+2026-12-09 16:43:59 |   Combined V1+V2 [track] | Loss=0.4209 | CSS=0.4378 AUC=0.8792 TSS=0.4499 HSS=0.4261 F1=0.5104 | Prec=0.4804 Rec=0.5444 FPR=0.0945
+2026-12-09 16:43:59 |   Macro Avg V1+V2 [primary] | CSS=0.0705 | V1_RetRatio=0.066
+2026-12-09 16:47:07 | Epoch 05/35 | BLR=7.94e-06 CLR=1.39e-05 | Time=187.6s
+2026-12-09 16:47:07 |   Stage2 Train    | Total=0.1041 Task=0.1041 EWC=0.0000 (raw=0.0000) | CSS=0.7935 Prec=0.7801 Rec=0.8257
+2026-12-09 16:47:07 |   V1 Retention  [track] | Loss=0.2977 | CSS=0.0361 AUC=0.7868 TSS=0.0273 HSS=0.0478 F1=0.0549 | Prec=0.2941 Rec=0.0303 FPR=0.0030
+2026-12-09 16:47:07 |   V2 Holdout    [track] | Loss=1.0985 | CSS=0.0967 AUC=0.5683 TSS=0.0983 HSS=0.0952 F1=0.5456 | Prec=0.4827 Rec=0.6273 FPR=0.5291
+2026-12-09 16:47:07 |   Combined V1+V2 [track] | Loss=0.4956 | CSS=0.4066 AUC=0.8703 TSS=0.4098 HSS=0.4034 F1=0.4875 | Prec=0.4786 Rec=0.4967 FPR=0.0868
+2026-12-09 16:47:07 |   Macro Avg V1+V2 [primary] | CSS=0.0664 | V1_RetRatio=0.063
+Traceback (most recent call last):
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_02_stage2_ewc/train_stage2.py", line 601, in <module>
+    main()
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_02_stage2_ewc/train_stage2.py", line 475, in main
+    train_m = train_one_epoch(model, train_loader, criterion, optimizer, device, anchors, cfg, replay_loader=replay_loader)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_02_stage2_ewc/train_stage2.py", line 275, in train_one_epoch
+    total_loss.backward()
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/_tensor.py", line 566, in backward
+    def backward(
+
+KeyboardInterrupt

@@ -1,0 +1,20 @@
+2026-12-09 18:50:39,768 INFO    MainThread:1903896 [wandb_setup.py:_flush():81] Current SDK version is 0.30.0
+2026-12-09 18:50:39,769 INFO    MainThread:1903896 [wandb_setup.py:_flush():81] Configure stats pid to 1903896
+2026-12-09 18:50:39,769 INFO    MainThread:1903896 [wandb_setup.py:_flush():81] Loading settings from environment variables
+2026-12-09 18:50:39,769 INFO    MainThread:1903896 [wandb_init.py:setup_run_log_directory():739] Logging user logs to /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage2_ewc/runs/mobilenet_stage2_ewc_20261209_185038_lam0.05/wandb/run-20261209_185039-zhfews8q/logs/debug.log
+2026-12-09 18:50:39,769 INFO    MainThread:1903896 [wandb_init.py:setup_run_log_directory():740] Logging internal logs to /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage2_ewc/runs/mobilenet_stage2_ewc_20261209_185038_lam0.05/wandb/run-20261209_185039-zhfews8q/logs/debug-internal.log
+2026-12-09 18:50:39,769 INFO    MainThread:1903896 [wandb_init.py:init():783] calling init triggers
+2026-12-09 18:50:39,769 INFO    MainThread:1903896 [wandb_init.py:init():788] wandb.init called with sweep_config: {'ewc-lambda': 0.05}
+config: {'experiment': 'phase2_stage2_ewc', 'ewc_lambda': 0.05, 'train_min_year': None, 'sampling': 'full_training_data', 'augmentation': 'none', 'loss': 'sqrt_inverse_weighted_cross_entropy', 'nf_class_weight': 1.0, 'fl_class_weight': 1.853991832313647, 'optimizer': 'adamw', 'backbone_learning_rate': 7.944254543832949e-06, 'classifier_learning_rate': 1.3896074884381348e-05, 'min_backbone_learning_rate': 1e-08, 'min_classifier_learning_rate': 1e-07, 'weight_decay': 0.1965771535821511, 'batch_size': 64, 'replay_csv': None, 'replay_batch_size': 8, 'max_gradient_norm': 5.0, 'adapt_batchnorm_running_stats': False, 'epochs': 35, 'scheduler': 'reduce_lr_on_plateau', 'scheduler_patience': 5, 'scheduler_factor': 0.3, 'num_workers': 8, 'random_seed': 42, 'model': 'mobilenet_v3_large', 'classifier_hidden_dim': 1280, 'dropout': 0.22390435199863215, 'bn_momentum': 0.1, 'freeze_backbone': False, 'trainable_backbone_blocks': 2, 'image_size': 512, 'normalization': 'imagenet', 'mean': [0.485, 0.456, 0.406], 'std': [0.229, 0.224, 0.225], 'train_csv': '/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/data_labeling/data_labels/continual_stages_dec7_revised/Stage2_train.csv', 'evaluate_test': False, 'stage2_train_samples': 27312, 'stage2_fl_samples': 3781, 'stage2_nf_samples': 23531, '_wandb': {}}
+2026-12-09 18:50:39,769 INFO    MainThread:1903896 [wandb_init.py:init():831] starting backend
+2026-12-09 18:50:39,769 INFO    MainThread:1903896 [wandb_init.py:init():846] sending inform_init request
+2026-12-09 18:50:39,824 INFO    MainThread:1903896 [wandb_init.py:init():851] backend started and connected
+2026-12-09 18:50:39,826 INFO    MainThread:1903896 [wandb_run.py:_config_callback():1283] config_cb None None {'ewc-lambda': 0.05}
+2026-12-09 18:50:39,827 INFO    MainThread:1903896 [wandb_init.py:init():921] updated telemetry
+2026-12-09 18:50:39,838 INFO    MainThread:1903896 [wandb_init.py:init():944] communicating run to backend with 90.0 second timeout
+2026-12-09 18:50:40,381 INFO    MainThread:1903896 [wandb_init.py:init():981] starting run threads in backend
+2026-12-09 18:50:40,452 INFO    MainThread:1903896 [wandb_run.py:_console_start():2531] atexit reg
+2026-12-09 18:50:40,453 INFO    MainThread:1903896 [wandb_run.py:_redirect():2381] redirect: wrap_raw
+2026-12-09 18:50:40,453 INFO    MainThread:1903896 [wandb_run.py:_redirect():2450] Wrapping output streams.
+2026-12-09 18:50:40,453 INFO    MainThread:1903896 [wandb_run.py:_redirect():2473] Redirects installed.
+2026-12-09 18:50:40,454 INFO    MainThread:1903896 [wandb_init.py:init():1019] run started, returning control to user process

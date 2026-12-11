@@ -1,0 +1,57 @@
+{
+  "os": "Linux-6.8.0-55-generic-x86_64-with-glibc2.39",
+  "python": "CPython 3.12.3",
+  "startedAt": "2026-11-27T19:16:26.351626Z",
+  "args": [
+    "--epochs",
+    "35",
+    "--dropout",
+    "0.2",
+    "--weight-decay",
+    "0.1",
+    "--run-name",
+    "drop02_wd01_ep35"
+  ],
+  "program": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_01_stage1_full_ft/train.py",
+  "codePath": "modeling_phase2/experiment_01_stage1_full_ft/train.py",
+  "codePathLocal": "modeling_phase2/experiment_01_stage1_full_ft/train.py",
+  "git": {
+    "remote": "git@github.com:PiyushLuitel-07/Full-Disk-Attention---Continual-Learning-.git",
+    "commit": "8118e93b763a7226cb0e077aaf6c4bde8025dfa7"
+  },
+  "email": "piyush.luitel@tcu.edu",
+  "root": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage1_full_ft/mobilenet_stage1_full_ft_20261127_141626_drop02_wd01_ep35",
+  "host": "nova",
+  "executable": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/bin/python3",
+  "cpu_count": 96,
+  "cpu_count_logical": 192,
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "gpu_count": 2,
+  "disk": {
+    "/": {
+      "total": "30237158154240",
+      "used": "4770262941696"
+    }
+  },
+  "memory": {
+    "total": "270093746176"
+  },
+  "gpu_nvidia": [
+    {
+      "name": "NVIDIA A100-SXM4-80GB",
+      "memoryTotal": "85899345920",
+      "cudaCores": 6912,
+      "architecture": "Ampere",
+      "uuid": "GPU-7f3541aa-25c3-b819-7598-d9fc96759313"
+    },
+    {
+      "name": "NVIDIA A100-SXM4-80GB",
+      "memoryTotal": "85899345920",
+      "cudaCores": 6912,
+      "architecture": "Ampere",
+      "uuid": "GPU-70f725f4-a43a-c884-15a8-8256dee631af"
+    }
+  ],
+  "cudaVersion": "13.0",
+  "writerId": "2xp9y1lif1bra786szqridoxl1llh6e7"
+}

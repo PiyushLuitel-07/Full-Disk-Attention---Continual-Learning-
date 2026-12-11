@@ -1,0 +1,20 @@
+2026-12-10 12:48:03 | =====================================================================================
+2026-12-10 12:48:03 | Phase 2 Stage 2 EWC | Run Dir: /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage2_ewc/runs/mobilenet_stage2_ewc_20261210_124801_lam100
+2026-12-10 12:48:03 | Anchor: results_phase2/stage2_ewc/anchors/stage1_dec9_best_ep2_ewc_ready.pt
+2026-12-10 12:48:03 | Device: cuda:0 | Seed: 42 | EWC lambda=100 | Adapt BN=False
+2026-12-10 12:48:03 | Optimizer: adamw | Backbone LR=7.944254543832949e-06 | Classifier LR=1.3896074884381348e-05 | WD=0.1965771535821511
+2026-12-10 12:48:03 | Data: Stage2_train=27,312 (FL=3,781, NF=23,531) | V1=32,225 | V2=2,676 | Test=SKIPPED
+2026-12-10 12:48:03 | Loss: sqrt_inverse_weighted_cross_entropy (NF=1.00, FL=2.4947) | Epochs=10
+2026-12-10 12:48:03 | =====================================================================================
+2026-12-10 12:49:30 | Epoch 00 (Stage 1 Zero-Shot Baseline):
+2026-12-10 12:49:30 |   V1 Holdout      | Loss=0.2726 | CSS=0.3578 AUC=0.8337 TSS=0.3609 HSS=0.3547 F1=0.3947 | Prec=0.3876 Rec=0.4020 FPR=0.0411
+2026-12-10 12:49:30 |   V2 Holdout      | Loss=0.7070 | CSS=0.1948 AUC=0.6312 TSS=0.1953 HSS=0.1942 F1=0.5584 | Prec=0.5438 Rec=0.5739 FPR=0.3785
+2026-12-10 12:49:30 |   Combined V1+V2  | Loss=0.3054 | CSS=0.4055 AUC=0.8521 TSS=0.4095 HSS=0.4015 F1=0.4565 | Prec=0.4469 Rec=0.4665 FPR=0.0570
+2026-12-10 12:49:30 |   Macro Avg V1+V2 | CSS=0.2763
+2026-12-10 12:52:22 | Epoch 01/10 | BLR=7.94e-06 CLR=1.39e-05 | Time=171.8s
+2026-12-10 12:52:22 |   Stage2 Train    | Total=0.3696 Task=0.3649 EWC=0.0047 (raw=0.0001) | CSS=0.5309 Prec=0.4861 Rec=0.6948
+2026-12-10 12:52:22 |   V1 Retention  [track] | Loss=0.2141 | CSS=0.3704 AUC=0.8883 TSS=0.3704 HSS=0.3704 F1=0.4087 | Prec=0.4087 Rec=0.4087 FPR=0.0383
+2026-12-10 12:52:22 |   V2 Holdout    [track] | Loss=0.6714 | CSS=0.1515 AUC=0.6546 TSS=0.1582 HSS=0.1451 F1=0.6330 | Prec=0.4883 Rec=0.8998 FPR=0.7417
+2026-12-10 12:52:22 |   Combined V1+V2 [primary] | Loss=0.2493 | CSS=0.4880 AUC=0.9000 TSS=0.5216 HSS=0.4565 F1=0.5120 | Prec=0.4505 Rec=0.5931 FPR=0.0715
+2026-12-10 12:52:22 |   Macro Avg V1+V2 [diagnostic] | CSS=0.2609 | V1_RetRatio=1.035
+2026-12-10 12:52:22 |   [SAVED] best_combined (Best Combined V1+V2 CSS=0.4880@ep1)

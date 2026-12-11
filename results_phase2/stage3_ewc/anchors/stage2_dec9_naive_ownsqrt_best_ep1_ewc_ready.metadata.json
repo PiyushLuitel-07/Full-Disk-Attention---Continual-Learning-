@@ -1,0 +1,32 @@
+{
+  "augmentation": "none",
+  "batch_size": 8,
+  "class_counts": {
+    "FL": 3781,
+    "NF": 23531
+  },
+  "completed_stage": 2,
+  "data_csv": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/data_labeling/data_labels/continual_stages_dec7_revised/Stage2_train.csv",
+  "estimator": "per_example_empirical_fisher_vmap",
+  "formula": "mean_i(square(gradient_i(negative_log_likelihood)))",
+  "model_mode": "eval",
+  "num_workers": 8,
+  "samples": 27312,
+  "schema_version": 1,
+  "seconds": 237.8118723751977,
+  "source_selected_epoch": 1,
+  "source_stage2_checkpoint": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage2_ewc/runs/mobilenet_stage2_ewc_20261209_193725_dec9_stage2_naive_own_sqrt_weight/stage2_best_combined.pt",
+  "source_stage2_checkpoint_sha256": "950acab1a3e46c8684c08e8167f7022e0bef1a4b8ca3a82be67c85e18fe91afa",
+  "statistics": {
+    "max": 292.1072692871094,
+    "mean": 0.004719812422990799,
+    "p50": 2.3939455786603503e-06,
+    "p95": 0.00047162253758870065,
+    "p99": 0.004975548479706049,
+    "parameter_elements": 4204594,
+    "parameter_tensors": 174,
+    "sum": 19844.89453125,
+    "zero_fraction": 0.03276844322681427
+  },
+  "uses_ground_truth_labels": true
+}

@@ -1,0 +1,78 @@
+{
+  "os": "Linux-6.8.0-55-generic-x86_64-with-glibc2.39",
+  "python": "CPython 3.12.3",
+  "startedAt": "2026-12-10T03:20:30.084868Z",
+  "args": [
+    "--anchor",
+    "results_phase2/stage3_ewc/anchors/stage2_dec9_naive_ownsqrt_best_ep1_ewc_ready.pt",
+    "--cl-mode",
+    "naive",
+    "--loss",
+    "sqrt_inverse_weighted_cross_entropy",
+    "--nf-weight",
+    "1.1686398150794386",
+    "--fl-weight",
+    "1.0",
+    "--backbone-lr",
+    "7.944254543832949e-06",
+    "--classifier-lr",
+    "1.3896074884381348e-05",
+    "--weight-decay",
+    "0.1965771535821511",
+    "--batch-size",
+    "64",
+    "--epochs",
+    "35",
+    "--scheduler-patience",
+    "5",
+    "--scheduler-factor",
+    "0.3",
+    "--seed",
+    "42",
+    "--evaluate-test",
+    "--run-name",
+    "dec9_stage3_naive_own_sqrt_nf_weight"
+  ],
+  "program": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_03_stage3_ewc/train_stage3.py",
+  "codePath": "modeling_phase2/experiment_03_stage3_ewc/train_stage3.py",
+  "codePathLocal": "modeling_phase2/experiment_03_stage3_ewc/train_stage3.py",
+  "git": {
+    "remote": "git@github.com:PiyushLuitel-07/Full-Disk-Attention---Continual-Learning-.git",
+    "commit": "1e007559c24fa64944fc0ab0e9a6cf18f38ee741"
+  },
+  "email": "piyush.luitel@tcu.edu",
+  "root": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage3_ewc/runs/mobilenet_stage3_ewc_20261209_222029_dec9_stage3_naive_own_sqrt_nf_weight",
+  "host": "nova",
+  "executable": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/bin/python",
+  "cpu_count": 96,
+  "cpu_count_logical": 192,
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "gpu_count": 2,
+  "disk": {
+    "/": {
+      "total": "30237158154240",
+      "used": "6623475687424"
+    }
+  },
+  "memory": {
+    "total": "270093746176"
+  },
+  "gpu_nvidia": [
+    {
+      "name": "NVIDIA A100-SXM4-80GB",
+      "memoryTotal": "85899345920",
+      "cudaCores": 6912,
+      "architecture": "Ampere",
+      "uuid": "GPU-7f3541aa-25c3-b819-7598-d9fc96759313"
+    },
+    {
+      "name": "NVIDIA A100-SXM4-80GB",
+      "memoryTotal": "85899345920",
+      "cudaCores": 6912,
+      "architecture": "Ampere",
+      "uuid": "GPU-70f725f4-a43a-c884-15a8-8256dee631af"
+    }
+  ],
+  "cudaVersion": "13.0",
+  "writerId": "tsw2e9i57ix7ckbaforutpwdynyoyfph"
+}

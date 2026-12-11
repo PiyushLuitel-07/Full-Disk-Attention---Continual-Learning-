@@ -1,0 +1,24 @@
+2026-11-27 14:14:29 | =====================================================================================
+2026-11-27 14:14:29 | Phase 2 Stage 1 Full Fine-Tuning | Run Dir: /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage1_full_ft/mobilenet_stage1_full_ft_20261127_141426_drop02_wd01
+2026-11-27 14:14:29 | Device: cuda:0 (NVIDIA A100-SXM4-80GB) | PyTorch: 2.13.0+cu130 | Seed: 42
+2026-11-27 14:14:29 | Model: mobilenet_v3_large | freeze_backbone=False | dropout=0.2 | bn_momentum=0.1 | Params: 4,204,594/4,204,594
+2026-11-27 14:14:29 | Optimizer: adamw | Backbone LR=5e-06 | Classifier LR=3e-05 | WD=0.1 | Batch=64 | Norm=imagenet | Aug=none | LossWeights=(NF=1.00, FL=2.0963)
+2026-11-27 14:14:29 | Scheduler: ReduceLROnPlateau(factor=0.3, patience=5, min_backbone_lr=1e-08, min_classifier_lr=1e-07) | Epochs=60
+2026-11-27 14:14:29 | Data: Train=46,637 (FL=8,645, NF=37,992, Sampling=full_training_data, PerEpoch=46,637) | Holdout V1=8,230 | Test=9,187
+2026-11-27 14:14:29 | =====================================================================================
+Traceback (most recent call last):
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_01_stage1_full_ft/train.py", line 591, in <module>
+    main()
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_01_stage1_full_ft/train.py", line 459, in main
+    train_metrics = run_epoch(model, loaders["train"], criterion, device, optimizer)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_01_stage1_full_ft/train.py", line 121, in run_epoch
+    loss.backward()
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/_tensor.py", line 623, in backward
+    torch.autograd.backward(
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/autograd/__init__.py", line 395, in backward
+    _engine_run_backward(
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/autograd/graph.py", line 979, in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt

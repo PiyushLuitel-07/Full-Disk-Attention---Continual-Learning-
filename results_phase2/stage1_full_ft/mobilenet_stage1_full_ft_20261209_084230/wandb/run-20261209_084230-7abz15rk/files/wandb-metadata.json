@@ -1,0 +1,64 @@
+{
+  "os": "Linux-6.8.0-55-generic-x86_64-with-glibc2.39",
+  "python": "CPython 3.12.3",
+  "startedAt": "2026-12-09T13:42:30.899453Z",
+  "args": [
+    "--augmentation=none",
+    "--backbone_learning_rate=6.005974114149794e-06",
+    "--batch_size=64",
+    "--classifier_learning_rate=3.87006753936343e-06",
+    "--cosine_eta_min=1e-08",
+    "--dropout=0.11281991145947104",
+    "--epochs=20",
+    "--fl_class_weight=3.4373",
+    "--loss=mild_weighted_cross_entropy",
+    "--nf_class_weight=1",
+    "--random_seed=42",
+    "--sampling=full_training_data",
+    "--scheduler=cosine_annealing",
+    "--selection_metric=css_tuned",
+    "--weight_decay=0.0015354058626178056"
+  ],
+  "program": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_01_stage1_full_ft/train.py",
+  "codePath": "modeling_phase2/experiment_01_stage1_full_ft/train.py",
+  "codePathLocal": "modeling_phase2/experiment_01_stage1_full_ft/train.py",
+  "git": {
+    "remote": "git@github.com:PiyushLuitel-07/Full-Disk-Attention---Continual-Learning-.git",
+    "commit": "174339ca3e770c4665ffba4d8654e85108d1c170"
+  },
+  "email": "piyush.luitel@tcu.edu",
+  "root": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage1_full_ft/mobilenet_stage1_full_ft_20261209_084230",
+  "host": "nova",
+  "executable": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/bin/python",
+  "cpu_count": 96,
+  "cpu_count_logical": 192,
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "gpu_count": 2,
+  "disk": {
+    "/": {
+      "total": "30237158154240",
+      "used": "6602105004032"
+    }
+  },
+  "memory": {
+    "total": "270093746176"
+  },
+  "gpu_nvidia": [
+    {
+      "name": "NVIDIA A100-SXM4-80GB",
+      "memoryTotal": "85899345920",
+      "cudaCores": 6912,
+      "architecture": "Ampere",
+      "uuid": "GPU-7f3541aa-25c3-b819-7598-d9fc96759313"
+    },
+    {
+      "name": "NVIDIA A100-SXM4-80GB",
+      "memoryTotal": "85899345920",
+      "cudaCores": 6912,
+      "architecture": "Ampere",
+      "uuid": "GPU-70f725f4-a43a-c884-15a8-8256dee631af"
+    }
+  ],
+  "cudaVersion": "13.0",
+  "writerId": "s6zlgjns0xqit8vjbfivrrju2kxhzonl"
+}

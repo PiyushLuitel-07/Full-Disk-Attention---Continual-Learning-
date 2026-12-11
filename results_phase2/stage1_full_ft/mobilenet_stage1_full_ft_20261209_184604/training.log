@@ -1,0 +1,12 @@
+2026-12-09 18:46:06 | =====================================================================================
+2026-12-09 18:46:06 | Phase 2 Stage 1 Full Fine-Tuning | Run Dir: /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage1_full_ft/mobilenet_stage1_full_ft_20261209_184604
+2026-12-09 18:46:06 | Device: cuda:0 (NVIDIA A100-SXM4-80GB) | PyTorch: 2.13.0+cu130 | Seed: 42
+2026-12-09 18:46:06 | Model: mobilenet_v3_large | freeze_backbone=False | dropout=0.25783954847542645 | bn_momentum=0.1 | Params: 4,204,594/4,204,594
+2026-12-09 18:46:06 | Optimizer: adamw | Backbone LR=4.253361312560199e-06 | Classifier LR=1.2004872899359843e-05 | WD=0.16746193360427175 | Batch=64 | Norm=imagenet | Aug=none | LossWeights=(NF=1.00, FL=1.8540)
+2026-12-09 18:46:06 | Scheduler: ReduceLROnPlateau(factor=0.3, patience=1, min_backbone_lr=1e-08, min_classifier_lr=1e-07) | Epochs=20 | Selection=V1 CSS@0.50
+2026-12-09 18:46:06 | Data: Train=31,061 (FL=7,000, NF=24,061, Sampling=full_training_data, PerEpoch=31,061) | Holdout V1=32,225 | Test=5,557
+2026-12-09 18:46:06 | =====================================================================================
+2026-12-09 18:48:56 | Epoch 01/20 | BackboneLR=4.25e-06 | ClassifierLR=1.20e-05 | Time=169.7s (train=128.6s, v1=41.1s)
+2026-12-09 18:48:56 |   Train           | Loss=0.6231 | CSS=0.0212 TSS=0.0172 HSS=0.0260 F1=0.0446 | Prec=0.5275 Rec=0.0233 Acc=0.7752
+2026-12-09 18:48:56 |   Holdout V1      | Loss=0.2466 | CSS=0.0304 TSS=0.0226 HSS=0.0408 F1=0.0459 | Prec=0.5281 Rec=0.0240 Acc=0.9393
+2026-12-09 18:48:56 |   [CHECKPOINT SAVED] best_holdout (Best V1 CSS=0.0304 @ ep 1)

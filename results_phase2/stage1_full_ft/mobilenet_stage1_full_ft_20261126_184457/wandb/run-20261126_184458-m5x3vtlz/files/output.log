@@ -1,0 +1,62 @@
+2026-11-26 18:44:59 | =====================================================================================
+2026-11-26 18:44:59 | Phase 2 Stage 1 Full Fine-Tuning | Run Dir: /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage1_full_ft/mobilenet_stage1_full_ft_20261126_184457
+2026-11-26 18:44:59 | Device: cuda:0 (NVIDIA A100-SXM4-80GB) | PyTorch: 2.13.0+cu130 | Seed: 42
+2026-11-26 18:44:59 | Model: mobilenet_v3_large | freeze_backbone=False | dropout=0.3 | bn_momentum=0.1 | Params: 4,204,594/4,204,594
+2026-11-26 18:44:59 | Optimizer: adamw | LR=3e-05 | WD=0.05 | Batch=64 | Norm=(0.5, 0.5)
+2026-11-26 18:44:59 | Scheduler: ReduceLROnPlateau(factor=0.3, patience=2, min_lr=1e-07) | Epochs=40
+2026-11-26 18:44:59 | Data: Train=29,666 (FL=6,731, NF=22,935, Balanced/ep=13,462) | Holdout V1=8,487 | Test=9,187
+2026-11-26 18:44:59 | =====================================================================================
+2026-11-26 18:46:45 | Epoch 01/40 | LR=3.00e-05 | NF_cycle=1 (29.3%) | Time=106.3s (bal=49.6s, nat=45.1s, v1=11.4s)
+2026-11-26 18:46:45 |   Balanced Train  | Loss=0.4889 | CSS=0.4873 TSS=0.4873 HSS=0.4873 F1=0.7412 | Prec=0.7484 Rec=0.7341 Acc=0.7436
+2026-11-26 18:46:45 |   Holdout V1      | Loss=0.4980 | CSS=0.0285 TSS=0.0248 HSS=0.0327 F1=0.1327 | Prec=0.2517 Rec=0.0901 Acc=0.7691
+2026-11-26 18:46:45 |   [CHECKPOINT SAVED] best_holdout (Best V1 CSS=0.0285 @ ep 1)
+2026-11-26 18:48:31 | Epoch 02/40 | LR=3.00e-05 | NF_cycle=1 (58.7%) | Time=106.0s (bal=46.9s, nat=46.4s, v1=12.6s)
+2026-11-26 18:48:31 |   Balanced Train  | Loss=0.3534 | CSS=0.6645 TSS=0.6645 HSS=0.6645 F1=0.8260 | Prec=0.8580 Rec=0.7963 Acc=0.8323
+2026-11-26 18:48:31 |   Holdout V1      | Loss=0.5286 | CSS=0.0597 TSS=0.0532 HSS=0.0671 F1=0.1811 | Prec=0.2905 Rec=0.1316 Acc=0.7667
+2026-11-26 18:48:31 |   [CHECKPOINT SAVED] best_holdout (Best V1 CSS=0.0597 @ ep 2)
+2026-11-26 18:50:16 | Epoch 03/40 | LR=3.00e-05 | NF_cycle=1 (88.0%) | Time=105.0s (bal=45.8s, nat=47.7s, v1=11.4s)
+2026-11-26 18:50:16 |   Balanced Train  | Loss=0.3075 | CSS=0.7213 TSS=0.7213 HSS=0.7213 F1=0.8567 | Prec=0.8816 Rec=0.8332 Acc=0.8606
+2026-11-26 18:50:16 |   Holdout V1      | Loss=0.5402 | CSS=0.0737 TSS=0.0639 HSS=0.0851 F1=0.1759 | Prec=0.3475 Rec=0.1178 Acc=0.7837
+2026-11-26 18:50:16 |   [CHECKPOINT SAVED] best_holdout (Best V1 CSS=0.0737 @ ep 3)
+2026-11-26 18:51:59 | Epoch 04/40 | LR=3.00e-05 | NF_cycle=2 (100.0%) | Time=102.4s (bal=46.4s, nat=43.7s, v1=12.3s)
+2026-11-26 18:51:59 |   Balanced Train  | Loss=0.2565 | CSS=0.7764 TSS=0.7764 HSS=0.7764 F1=0.8857 | Prec=0.9060 Rec=0.8663 Acc=0.8882
+2026-11-26 18:51:59 |   Holdout V1      | Loss=0.8066 | CSS=0.0385 TSS=0.0319 HSS=0.0465 F1=0.1007 | Prec=0.3475 Rec=0.0589 Acc=0.7938
+2026-11-26 18:53:45 | Epoch 05/40 | LR=3.00e-05 | NF_cycle=2 (100.0%) | Time=106.7s (bal=48.5s, nat=46.1s, v1=11.9s)
+2026-11-26 18:53:45 |   Balanced Train  | Loss=0.2191 | CSS=0.8159 TSS=0.8159 HSS=0.8159 F1=0.9064 | Prec=0.9218 Rec=0.8915 Acc=0.9080
+2026-11-26 18:53:45 |   Holdout V1      | Loss=0.7599 | CSS=0.0967 TSS=0.0869 HSS=0.1078 F1=0.2223 | Prec=0.3395 Rec=0.1653 Acc=0.7733
+2026-11-26 18:53:45 |   [CHECKPOINT SAVED] best_holdout (Best V1 CSS=0.0967 @ ep 5)
+2026-11-26 18:55:26 | Epoch 06/40 | LR=3.00e-05 | NF_cycle=2 (100.0%) | Time=100.8s (bal=47.2s, nat=41.3s, v1=12.1s)
+2026-11-26 18:55:26 |   Balanced Train  | Loss=0.1872 | CSS=0.8436 TSS=0.8436 HSS=0.8436 F1=0.9212 | Prec=0.9279 Rec=0.9146 Acc=0.9218
+2026-11-26 18:55:26 |   Holdout V1      | Loss=0.6883 | CSS=0.1416 TSS=0.1307 HSS=0.1534 F1=0.2789 | Prec=0.3689 Rec=0.2242 Acc=0.7727
+2026-11-26 18:55:26 |   [CHECKPOINT SAVED] best_holdout (Best V1 CSS=0.1416 @ ep 6)
+2026-11-26 18:57:05 | Epoch 07/40 | LR=3.00e-05 | NF_cycle=3 (100.0%) | Time=99.0s (bal=46.5s, nat=40.1s, v1=12.2s)
+2026-11-26 18:57:05 |   Balanced Train  | Loss=0.1554 | CSS=0.8707 TSS=0.8707 HSS=0.8707 F1=0.9350 | Prec=0.9403 Rec=0.9297 Acc=0.9354
+2026-11-26 18:57:05 |   Holdout V1      | Loss=0.7475 | CSS=0.1490 TSS=0.1447 HSS=0.1535 F1=0.3058 | Prec=0.3333 Rec=0.2825 Acc=0.7486
+2026-11-26 18:57:05 |   [CHECKPOINT SAVED] best_holdout (Best V1 CSS=0.1490 @ ep 7)
+2026-11-26 18:58:44 | Epoch 08/40 | LR=3.00e-05 | NF_cycle=3 (100.0%) | Time=98.9s (bal=46.8s, nat=39.4s, v1=12.4s)
+2026-11-26 18:58:44 |   Balanced Train  | Loss=0.1208 | CSS=0.9055 TSS=0.9055 HSS=0.9055 F1=0.9526 | Prec=0.9563 Rec=0.9489 Acc=0.9528
+2026-11-26 18:58:44 |   Holdout V1      | Loss=0.8151 | CSS=0.1597 TSS=0.1532 HSS=0.1664 F1=0.3107 | Prec=0.3518 Rec=0.2782 Acc=0.7580
+2026-11-26 18:58:44 |   [CHECKPOINT SAVED] best_holdout (Best V1 CSS=0.1597 @ ep 8)
+2026-11-26 19:00:21 | Epoch 09/40 | LR=3.00e-05 | NF_cycle=3 (100.0%) | Time=97.7s (bal=47.1s, nat=38.5s, v1=12.1s)
+2026-11-26 19:00:21 |   Balanced Train  | Loss=0.1069 | CSS=0.9146 TSS=0.9146 HSS=0.9146 F1=0.9572 | Prec=0.9593 Rec=0.9551 Acc=0.9573
+2026-11-26 19:00:21 |   Holdout V1      | Loss=0.9080 | CSS=0.1362 TSS=0.1301 HSS=0.1425 F1=0.2887 | Prec=0.3320 Rec=0.2554 Acc=0.7533
+2026-11-26 19:01:58 | Epoch 10/40 | LR=3.00e-05 | NF_cycle=3 (100.0%) | Time=96.3s (bal=46.6s, nat=37.9s, v1=11.9s)
+2026-11-26 19:01:58 |   Balanced Train  | Loss=0.0892 | CSS=0.9323 TSS=0.9323 HSS=0.9323 F1=0.9662 | Prec=0.9653 Rec=0.9670 Acc=0.9661
+2026-11-26 19:01:58 |   Holdout V1      | Loss=1.4469 | CSS=0.0920 TSS=0.0813 HSS=0.1041 F1=0.2081 | Prec=0.3514 Rec=0.1478 Acc=0.7794
+Traceback (most recent call last):
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_01_stage1_full_ft/train.py", line 467, in <module>
+    writer = csv.DictWriter(f, fieldnames=final_rows[0].keys())
+    ^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_01_stage1_full_ft/train.py", line 346, in main
+    f"Holdout V1={system_config['holdout_samples']:,} | Test={system_config['test_samples']:,}"
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_01_stage1_full_ft/train.py", line 112, in run_epoch
+    loss.backward()
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/_tensor.py", line 623, in backward
+    torch.autograd.backward(
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/autograd/__init__.py", line 395, in backward
+    _engine_run_backward(
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/autograd/graph.py", line 979, in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt

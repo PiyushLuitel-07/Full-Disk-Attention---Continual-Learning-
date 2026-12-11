@@ -1,0 +1,24 @@
+2026-12-01 00:06:57,201 INFO    MainThread:3083900 [wandb_setup.py:_flush():81] Current SDK version is 0.30.0
+2026-12-01 00:06:57,202 INFO    MainThread:3083900 [wandb_setup.py:_flush():81] Configure stats pid to 3083900
+2026-12-01 00:06:57,202 INFO    MainThread:3083900 [wandb_setup.py:_flush():81] Loading settings from environment variables
+2026-12-01 00:06:57,202 INFO    MainThread:3083900 [wandb_init.py:setup_run_log_directory():739] Logging user logs to /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage2_ewc/runs/mobilenet_stage2_ewc_20261201_000654_stage2_A1_sqrt_weight_noaug/wandb/run-20261201_000657-8km93b01/logs/debug.log
+2026-12-01 00:06:57,202 INFO    MainThread:3083900 [wandb_init.py:setup_run_log_directory():740] Logging internal logs to /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage2_ewc/runs/mobilenet_stage2_ewc_20261201_000654_stage2_A1_sqrt_weight_noaug/wandb/run-20261201_000657-8km93b01/logs/debug-internal.log
+2026-12-01 00:06:57,202 INFO    MainThread:3083900 [wandb_init.py:init():783] calling init triggers
+2026-12-01 00:06:57,202 INFO    MainThread:3083900 [wandb_init.py:init():788] wandb.init called with sweep_config: {}
+config: {'experiment': 'phase2_stage2_ewc', 'ewc_lambda': 0.0, 'train_min_year': None, 'sampling': 'full_training_data', 'augmentation': 'none', 'loss': 'sqrt_inverse_weighted_cross_entropy', 'nf_class_weight': 1.0, 'fl_class_weight': 3.2665666304106606, 'optimizer': 'adamw', 'backbone_learning_rate': 2e-06, 'classifier_learning_rate': 1.5e-05, 'min_backbone_learning_rate': 1e-08, 'min_classifier_learning_rate': 1e-07, 'weight_decay': 0.1, 'batch_size': 64, 'replay_csv': None, 'replay_batch_size': 8, 'max_gradient_norm': 5.0, 'adapt_batchnorm_running_stats': False, 'epochs': 35, 'scheduler': 'reduce_lr_on_plateau', 'scheduler_patience': 5, 'scheduler_factor': 0.3, 'num_workers': 8, 'random_seed': 42, 'model': 'mobilenet_v3_large', 'classifier_hidden_dim': 1280, 'dropout': 0.2, 'bn_momentum': 0.1, 'freeze_backbone': False, 'trainable_backbone_blocks': 2, 'image_size': 512, 'normalization': 'imagenet', 'mean': [0.485, 0.456, 0.406], 'std': [0.229, 0.224, 0.225], 'train_csv': '/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/data_labeling/data_labels/GOES_2010_2018_NOAA_2019_2026/CL_Labels_noaa_dates/Stage2_train.csv', 'stage2_train_samples': 44126, 'stage2_fl_samples': 3781, 'stage2_nf_samples': 40345, '_wandb': {}}
+2026-12-01 00:06:57,202 INFO    MainThread:3083900 [wandb_init.py:init():831] starting backend
+2026-12-01 00:06:57,202 INFO    MainThread:3083900 [wandb_init.py:init():846] sending inform_init request
+2026-12-01 00:06:57,258 INFO    MainThread:3083900 [wandb_init.py:init():851] backend started and connected
+2026-12-01 00:06:57,280 INFO    MainThread:3083900 [wandb_init.py:init():921] updated telemetry
+2026-12-01 00:06:57,291 INFO    MainThread:3083900 [wandb_init.py:init():944] communicating run to backend with 90.0 second timeout
+2026-12-01 00:06:57,595 INFO    MainThread:3083900 [wandb_init.py:init():981] starting run threads in backend
+2026-12-01 00:06:57,672 INFO    MainThread:3083900 [wandb_run.py:_console_start():2531] atexit reg
+2026-12-01 00:06:57,672 INFO    MainThread:3083900 [wandb_run.py:_redirect():2381] redirect: wrap_raw
+2026-12-01 00:06:57,672 INFO    MainThread:3083900 [wandb_run.py:_redirect():2450] Wrapping output streams.
+2026-12-01 00:06:57,673 INFO    MainThread:3083900 [wandb_run.py:_redirect():2473] Redirects installed.
+2026-12-01 00:06:57,676 INFO    MainThread:3083900 [wandb_init.py:init():1019] run started, returning control to user process
+2026-12-01 03:06:37,975 INFO    MainThread:3083900 [wandb_run.py:_finish():2303] finishing run piyush-luitel-texas-christian-university/Full disk attention solar flare prediction with continual learning/8km93b01
+2026-12-01 03:06:37,976 INFO    MainThread:3083900 [wandb_run.py:_atexit_cleanup():2498] got exitcode: 0
+2026-12-01 03:06:37,976 INFO    MainThread:3083900 [wandb_run.py:_restore():2480] restore
+2026-12-01 03:06:37,976 INFO    MainThread:3083900 [wandb_run.py:_restore():2486] restore done
+2026-12-01 03:06:38,982 INFO    MainThread:3083900 [wandb_run.py:_footer_sync_info():3901] logging synced files

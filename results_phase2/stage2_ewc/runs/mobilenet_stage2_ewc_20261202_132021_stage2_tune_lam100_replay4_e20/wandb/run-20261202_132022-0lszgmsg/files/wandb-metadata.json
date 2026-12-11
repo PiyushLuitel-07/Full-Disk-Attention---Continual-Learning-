@@ -1,0 +1,85 @@
+{
+  "os": "Linux-6.8.0-55-generic-x86_64-with-glibc2.39",
+  "python": "CPython 3.12.3",
+  "startedAt": "2026-12-02T18:20:22.326518Z",
+  "args": [
+    "--replay-csv",
+    "data_labeling/data_labels/GOES_2010_2018_NOAA_2019_2026/CL_Labels_noaa_dates/stage1_fl_replay.csv",
+    "--augmentation",
+    "none",
+    "--sampling",
+    "full_training_data",
+    "--loss",
+    "ordinary_cross_entropy",
+    "--nf-weight",
+    "1.0",
+    "--fl-weight",
+    "1.0",
+    "--freeze-bn",
+    "--backbone-lr",
+    "2e-6",
+    "--classifier-lr",
+    "1.5e-5",
+    "--weight-decay",
+    "0.1",
+    "--batch-size",
+    "64",
+    "--epochs",
+    "20",
+    "--scheduler-patience",
+    "5",
+    "--scheduler-factor",
+    "0.3",
+    "--seed",
+    "42",
+    "--skip-test",
+    "--ewc-lambda",
+    "100",
+    "--replay-batch-size",
+    "4",
+    "--run-name",
+    "stage2_tune_lam100_replay4_e20"
+  ],
+  "program": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_02_stage2_ewc/train_stage2.py",
+  "codePath": "modeling_phase2/experiment_02_stage2_ewc/train_stage2.py",
+  "codePathLocal": "modeling_phase2/experiment_02_stage2_ewc/train_stage2.py",
+  "git": {
+    "remote": "git@github.com:PiyushLuitel-07/Full-Disk-Attention---Continual-Learning-.git",
+    "commit": "4a57ffb1cf32378390f1c8c8c44c5af3f564be54"
+  },
+  "email": "piyush.luitel@tcu.edu",
+  "root": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage2_ewc/runs/mobilenet_stage2_ewc_20261202_132021_stage2_tune_lam100_replay4_e20",
+  "host": "nova",
+  "executable": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/bin/python",
+  "cpu_count": 96,
+  "cpu_count_logical": 192,
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "gpu_count": 2,
+  "disk": {
+    "/": {
+      "total": "30237158154240",
+      "used": "5648366325760"
+    }
+  },
+  "memory": {
+    "total": "270093746176"
+  },
+  "gpu_nvidia": [
+    {
+      "name": "NVIDIA A100-SXM4-80GB",
+      "memoryTotal": "85899345920",
+      "cudaCores": 6912,
+      "architecture": "Ampere",
+      "uuid": "GPU-7f3541aa-25c3-b819-7598-d9fc96759313"
+    },
+    {
+      "name": "NVIDIA A100-SXM4-80GB",
+      "memoryTotal": "85899345920",
+      "cudaCores": 6912,
+      "architecture": "Ampere",
+      "uuid": "GPU-70f725f4-a43a-c884-15a8-8256dee631af"
+    }
+  ],
+  "cudaVersion": "13.0",
+  "writerId": "5d1eh6zel8y30vpf9v3v1qes7mg9ddxj"
+}

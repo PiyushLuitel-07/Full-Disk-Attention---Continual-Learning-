@@ -1,0 +1,19 @@
+2026-12-09 10:18:36 | =====================================================================================
+2026-12-09 10:18:36 | Phase 2 Stage 1 Full Fine-Tuning | Run Dir: /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage1_full_ft/mobilenet_stage1_full_ft_20261209_101834
+2026-12-09 10:18:36 | Device: cuda:0 (NVIDIA A100-SXM4-80GB) | PyTorch: 2.13.0+cu130 | Seed: 42
+2026-12-09 10:18:36 | Model: mobilenet_v3_large | freeze_backbone=False | dropout=0.1067733045790592 | bn_momentum=0.1 | Params: 4,204,594/4,204,594
+2026-12-09 10:18:36 | Optimizer: adamw | Backbone LR=6.201122774999002e-06 | Classifier LR=1.5200202321213689e-05 | WD=0.001418517666371467 | Batch=64 | Norm=imagenet | Aug=none | LossWeights=(NF=1.00, FL=3.4373)
+2026-12-09 10:18:36 | Scheduler: CosineAnnealingLR(T_max=20, eta_min=1e-08) | Epochs=20 | Selection=css_tuned
+2026-12-09 10:18:36 | Data: Train=31,061 (FL=7,000, NF=24,061, Sampling=full_training_data, PerEpoch=31,061) | Holdout V1=32,225 | Test=5,557
+2026-12-09 10:18:36 | =====================================================================================
+2026-12-09 10:22:50 | Epoch 01/20 | BackboneLR=6.20e-06 | ClassifierLR=1.52e-05 | Time=254.2s (train=201.3s, v1=52.8s)
+2026-12-09 10:22:50 |   Train           | Loss=0.6164 | CSS=0.2662 TSS=0.3050 HSS=0.2323 F1=0.4583 | Prec=0.3509 Rec=0.6606 Acc=0.6481
+2026-12-09 10:22:50 |   Holdout V1      | Loss=0.2592 | CSS=0.3263 TSS=0.3160 HSS=0.3370 F1=0.3744 | Prec=0.4032 Rec=0.3495 Acc=0.9290
+2026-12-09 10:22:50 |   V1 threshold diagnostic | AUC=0.8838 | Best@0.30: CSS=0.4440 TSS=0.5701 HSS=0.3458
+2026-12-09 10:22:50 |   [CHECKPOINT SAVED] best_holdout (Best V1 CSS=0.4440 @ ep 1)
+2026-12-09 10:22:50 |   [LR DECAY] Backbone 6.20e-06 -> 6.16e-06 | Classifier 1.52e-05 -> 1.51e-05
+2026-12-09 10:27:22 | Epoch 02/20 | BackboneLR=6.16e-06 | ClassifierLR=1.51e-05 | Time=272.0s (train=219.0s, v1=53.0s)
+2026-12-09 10:27:22 |   Train           | Loss=0.5240 | CSS=0.4259 TSS=0.4706 HSS=0.3855 F1=0.5569 | Prec=0.4500 Rec=0.7303 Acc=0.7381
+2026-12-09 10:27:22 |   Holdout V1      | Loss=0.2887 | CSS=0.3957 TSS=0.4408 HSS=0.3552 F1=0.4024 | Prec=0.3340 Rec=0.5061 Acc=0.9086
+2026-12-09 10:27:22 |   V1 threshold diagnostic | AUC=0.8595 | Best@0.40: CSS=0.4152 TSS=0.5226 HSS=0.3300
+2026-12-09 10:27:22 |   [LR DECAY] Backbone 6.16e-06 -> 6.05e-06 | Classifier 1.51e-05 -> 1.48e-05

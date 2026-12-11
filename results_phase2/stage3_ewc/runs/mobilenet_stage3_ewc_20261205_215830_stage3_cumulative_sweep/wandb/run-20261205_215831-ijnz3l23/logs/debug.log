@@ -1,0 +1,25 @@
+2026-12-05 21:58:31,337 INFO    MainThread:571539 [wandb_setup.py:_flush():81] Current SDK version is 0.30.0
+2026-12-05 21:58:31,337 INFO    MainThread:571539 [wandb_setup.py:_flush():81] Configure stats pid to 571539
+2026-12-05 21:58:31,337 INFO    MainThread:571539 [wandb_setup.py:_flush():81] Loading settings from environment variables
+2026-12-05 21:58:31,337 INFO    MainThread:571539 [wandb_init.py:setup_run_log_directory():739] Logging user logs to /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage3_ewc/runs/mobilenet_stage3_ewc_20261205_215830_stage3_cumulative_sweep/wandb/run-20261205_215831-ijnz3l23/logs/debug.log
+2026-12-05 21:58:31,337 INFO    MainThread:571539 [wandb_init.py:setup_run_log_directory():740] Logging internal logs to /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage3_ewc/runs/mobilenet_stage3_ewc_20261205_215830_stage3_cumulative_sweep/wandb/run-20261205_215831-ijnz3l23/logs/debug-internal.log
+2026-12-05 21:58:31,337 INFO    MainThread:571539 [wandb_init.py:init():783] calling init triggers
+2026-12-05 21:58:31,337 INFO    MainThread:571539 [wandb_init.py:init():788] wandb.init called with sweep_config: {'trial_preset': '08_ewc_25_50'}
+config: {'experiment': 'phase2_stage3_ewc', 'batch_size': 64, 'stage1_replay_batch_size': 0, 'stage2_replay_batch_size': 0, 'cl_mode': 'ewc_only', 'replay_mode': 'none', 'replay_per_stage': 0, 'ewc_lambda_stage1': 25, 'ewc_lambda_stage2': 50, 'backbone_learning_rate': 2e-06, 'classifier_learning_rate': 1.5e-05, 'weight_decay': 0.1, 'max_gradient_norm': 5.0, 'epochs': 20, 'scheduler_patience': 5, 'scheduler_factor': 0.3, 'num_workers': 8, 'random_seed': 42, 'adapt_batchnorm_running_stats': False, 'model': 'mobilenet_v3_large', 'classifier_hidden_dim': 1280, 'dropout': 0.2, 'bn_momentum': 0.1, 'freeze_backbone': False, 'trainable_backbone_blocks': 2, 'image_size': 512, 'normalization': 'imagenet', 'mean': [0.485, 0.456, 0.406], 'std': [0.229, 0.224, 0.225], 'requested_ewc_lambda_stage1': 25, 'requested_ewc_lambda_stage2': 50, 'trial_preset': '08_ewc_25_50', 'stage1_replay_csv': None, 'stage2_replay_csv': None, 'evaluate_test': True, '_wandb': {}}
+2026-12-05 21:58:31,338 INFO    MainThread:571539 [wandb_init.py:init():831] starting backend
+2026-12-05 21:58:31,338 INFO    MainThread:571539 [wandb_init.py:init():846] sending inform_init request
+2026-12-05 21:58:31,376 INFO    MainThread:571539 [wandb_init.py:init():851] backend started and connected
+2026-12-05 21:58:31,377 INFO    MainThread:571539 [wandb_run.py:_config_callback():1283] config_cb None None {'trial_preset': '08_ewc_25_50'}
+2026-12-05 21:58:31,380 INFO    MainThread:571539 [wandb_init.py:init():921] updated telemetry
+2026-12-05 21:58:31,391 INFO    MainThread:571539 [wandb_init.py:init():944] communicating run to backend with 90.0 second timeout
+2026-12-05 21:58:31,661 INFO    MainThread:571539 [wandb_init.py:init():981] starting run threads in backend
+2026-12-05 21:58:31,709 INFO    MainThread:571539 [wandb_run.py:_console_start():2531] atexit reg
+2026-12-05 21:58:31,709 INFO    MainThread:571539 [wandb_run.py:_redirect():2381] redirect: wrap_raw
+2026-12-05 21:58:31,709 INFO    MainThread:571539 [wandb_run.py:_redirect():2450] Wrapping output streams.
+2026-12-05 21:58:31,709 INFO    MainThread:571539 [wandb_run.py:_redirect():2473] Redirects installed.
+2026-12-05 21:58:31,711 INFO    MainThread:571539 [wandb_init.py:init():1019] run started, returning control to user process
+2026-12-05 23:11:00,723 INFO    MainThread:571539 [wandb_run.py:_finish():2303] finishing run piyush-luitel-texas-christian-university/Full disk attention solar flare prediction with continual learning/ijnz3l23
+2026-12-05 23:11:00,724 INFO    MainThread:571539 [wandb_run.py:_atexit_cleanup():2498] got exitcode: 0
+2026-12-05 23:11:00,724 INFO    MainThread:571539 [wandb_run.py:_restore():2480] restore
+2026-12-05 23:11:00,724 INFO    MainThread:571539 [wandb_run.py:_restore():2486] restore done
+2026-12-05 23:11:01,547 INFO    MainThread:571539 [wandb_run.py:_footer_sync_info():3901] logging synced files

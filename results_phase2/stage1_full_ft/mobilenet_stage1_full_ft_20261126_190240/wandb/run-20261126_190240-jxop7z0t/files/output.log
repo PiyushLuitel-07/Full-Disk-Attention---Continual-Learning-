@@ -1,0 +1,117 @@
+2026-11-26 19:02:42 | =====================================================================================
+2026-11-26 19:02:42 | Phase 2 Stage 1 Full Fine-Tuning | Run Dir: /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage1_full_ft/mobilenet_stage1_full_ft_20261126_190240
+2026-11-26 19:02:42 | Device: cuda:0 (NVIDIA A100-SXM4-80GB) | PyTorch: 2.13.0+cu130 | Seed: 42
+2026-11-26 19:02:42 | Model: mobilenet_v3_large | freeze_backbone=False | dropout=0 | bn_momentum=0.1 | Params: 4,204,594/4,204,594
+2026-11-26 19:02:42 | Optimizer: adamw | LR=1e-05 | WD=0.1 | Batch=64 | Norm=imagenet | Aug=none
+2026-11-26 19:02:42 | Scheduler: ReduceLROnPlateau(factor=0.3, patience=3, min_lr=1e-07) | Epochs=40
+2026-11-26 19:02:42 | Data: Train=29,666 (FL=6,731, NF=22,935, Sampling=full_training_data, PerEpoch=29,666) | Holdout V1=8,487 | Test=9,187
+2026-11-26 19:02:42 | =====================================================================================
+2026-11-26 19:04:45 | Epoch 01/40 | LR=1.00e-05 | Time=123.7s (train=110.6s, v1=13.0s)
+2026-11-26 19:04:45 |   Train           | Loss=0.4990 | CSS=0.0075 TSS=0.0060 HSS=0.0093 F1=0.0169 | Prec=0.4957 Rec=0.0086 Acc=0.7731
+2026-11-26 19:04:45 |   Holdout V1      | Loss=0.4708 | CSS=0.0093 TSS=0.0074 HSS=0.0118 F1=0.0166 | Prec=0.6667 Rec=0.0084 Acc=0.8048
+2026-11-26 19:04:45 |   [CHECKPOINT SAVED] best_holdout (Best V1 CSS=0.0093 @ ep 1)
+2026-11-26 19:06:49 | Epoch 02/40 | LR=1.00e-05 | Time=123.2s (train=110.2s, v1=12.9s)
+2026-11-26 19:06:49 |   Train           | Loss=0.4109 | CSS=0.2892 TSS=0.2609 HSS=0.3206 F1=0.4196 | Prec=0.6535 Rec=0.3090 Acc=0.8060
+2026-11-26 19:06:49 |   Holdout V1      | Loss=0.4942 | CSS=0.1224 TSS=0.1099 HSS=0.1365 F1=0.2470 | Prec=0.3784 Rec=0.1833 Acc=0.7808
+2026-11-26 19:06:49 |   [CHECKPOINT SAVED] best_holdout (Best V1 CSS=0.1224 @ ep 2)
+2026-11-26 19:08:44 | Epoch 03/40 | LR=1.00e-05 | Time=115.3s (train=102.2s, v1=13.1s)
+2026-11-26 19:08:44 |   Train           | Loss=0.3496 | CSS=0.4648 TSS=0.4406 HSS=0.4904 F1=0.5866 | Prec=0.7050 Rec=0.5023 Acc=0.8394
+2026-11-26 19:08:44 |   Holdout V1      | Loss=0.5997 | CSS=0.1032 TSS=0.0902 HSS=0.1181 F1=0.2124 | Prec=0.3894 Rec=0.1460 Acc=0.7877
+2026-11-26 19:10:48 | Epoch 04/40 | LR=1.00e-05 | Time=123.9s (train=110.5s, v1=13.3s)
+2026-11-26 19:10:48 |   Train           | Loss=0.2845 | CSS=0.5973 TSS=0.5806 HSS=0.6146 F1=0.6946 | Prec=0.7592 Rec=0.6402 Acc=0.8723
+2026-11-26 19:10:48 |   Holdout V1      | Loss=0.7037 | CSS=0.1441 TSS=0.1316 HSS=0.1578 F1=0.2765 | Prec=0.3848 Rec=0.2157 Acc=0.7786
+2026-11-26 19:10:48 |   [CHECKPOINT SAVED] best_holdout (Best V1 CSS=0.1441 @ ep 4)
+2026-11-26 19:12:50 | Epoch 05/40 | LR=1.00e-05 | Time=122.4s (train=109.2s, v1=13.0s)
+2026-11-26 19:12:50 |   Train           | Loss=0.2234 | CSS=0.7085 TSS=0.7000 HSS=0.7171 F1=0.7791 | Prec=0.8072 Rec=0.7528 Acc=0.9031
+2026-11-26 19:12:50 |   Holdout V1      | Loss=0.8013 | CSS=0.1656 TSS=0.1547 HSS=0.1773 F1=0.3059 | Prec=0.3838 Rec=0.2542 Acc=0.7738
+2026-11-26 19:12:50 |   [CHECKPOINT SAVED] best_holdout, best_mature (Best V1 CSS=0.1656 @ ep 5)
+2026-11-26 19:14:51 | Epoch 06/40 | LR=1.00e-05 | Time=121.1s (train=107.5s, v1=13.4s)
+2026-11-26 19:14:51 |   Train           | Loss=0.1680 | CSS=0.7990 TSS=0.7956 HSS=0.8025 F1=0.8467 | Prec=0.8573 Rec=0.8364 Acc=0.9313
+2026-11-26 19:14:51 |   Holdout V1      | Loss=0.9446 | CSS=0.1657 TSS=0.1543 HSS=0.1780 F1=0.3048 | Prec=0.3874 Rec=0.2512 Acc=0.7753
+2026-11-26 19:14:51 |   [CHECKPOINT SAVED] best_holdout, best_mature (Best V1 CSS=0.1657 @ ep 6)
+2026-11-26 19:16:55 | Epoch 07/40 | LR=1.00e-05 | Time=123.4s (train=110.1s, v1=13.3s)
+2026-11-26 19:16:55 |   Train           | Loss=0.1290 | CSS=0.8503 TSS=0.8499 HSS=0.8508 F1=0.8846 | Prec=0.8860 Rec=0.8832 Acc=0.9477
+2026-11-26 19:16:55 |   Holdout V1      | Loss=1.1251 | CSS=0.1430 TSS=0.1315 HSS=0.1555 F1=0.2786 | Prec=0.3746 Rec=0.2218 Acc=0.7748
+2026-11-26 19:18:47 | Epoch 08/40 | LR=1.00e-05 | Time=112.6s (train=99.5s, v1=13.1s)
+2026-11-26 19:18:47 |   Train           | Loss=0.0946 | CSS=0.8997 TSS=0.9005 HSS=0.8990 F1=0.9220 | Prec=0.9198 Rec=0.9241 Acc=0.9645
+2026-11-26 19:18:47 |   Holdout V1      | Loss=1.3129 | CSS=0.1240 TSS=0.1143 HSS=0.1345 F1=0.2623 | Prec=0.3483 Rec=0.2103 Acc=0.7680
+2026-11-26 19:20:47 | Epoch 09/40 | LR=1.00e-05 | Time=119.8s (train=107.8s, v1=11.9s)
+2026-11-26 19:20:47 |   Train           | Loss=0.0728 | CSS=0.9263 TSS=0.9275 HSS=0.9250 F1=0.9421 | Prec=0.9384 Rec=0.9458 Acc=0.9736
+2026-11-26 19:20:47 |   Holdout V1      | Loss=1.2804 | CSS=0.1493 TSS=0.1410 HSS=0.1581 F1=0.2957 | Prec=0.3546 Rec=0.2536 Acc=0.7632
+2026-11-26 19:20:47 |   [LR DECAY] 1.00e-05 -> 3.00e-06
+2026-11-26 19:22:47 | Epoch 10/40 | LR=3.00e-06 | Time=119.5s (train=106.6s, v1=12.9s)
+2026-11-26 19:22:47 |   Train           | Loss=0.0468 | CSS=0.9596 TSS=0.9608 HSS=0.9585 F1=0.9679 | Prec=0.9647 Rec=0.9712 Acc=0.9854
+2026-11-26 19:22:47 |   Holdout V1      | Loss=1.5075 | CSS=0.1338 TSS=0.1251 HSS=0.1431 F1=0.2776 | Prec=0.3468 Rec=0.2314 Acc=0.7639
+2026-11-26 19:24:51 | Epoch 11/40 | LR=3.00e-06 | Time=124.8s (train=111.2s, v1=13.6s)
+2026-11-26 19:24:51 |   Train           | Loss=0.0383 | CSS=0.9681 TSS=0.9697 HSS=0.9666 F1=0.9742 | Prec=0.9698 Rec=0.9786 Acc=0.9882
+2026-11-26 19:24:51 |   Holdout V1      | Loss=1.5582 | CSS=0.1498 TSS=0.1426 HSS=0.1573 F1=0.2991 | Prec=0.3485 Rec=0.2620 Acc=0.7593
+Traceback (most recent call last):
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_01_stage1_full_ft/train.py", line 481, in <module>
+    main()
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_01_stage1_full_ft/train.py", line 355, in main
+    train_metrics = run_epoch(model, loaders["train"], criterion, device, optimizer)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_01_stage1_full_ft/train.py", line 108, in run_epoch
+    scores = model(images)
+             ^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1789, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torchvision/models/mobilenetv3.py", line 221, in forward
+    return self._forward_impl(x)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torchvision/models/mobilenetv3.py", line 211, in _forward_impl
+    x = self.features(x)
+        ^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1789, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/container.py", line 253, in forward
+    input = module(input)
+            ^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1789, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torchvision/models/mobilenetv3.py", line 112, in forward
+    result = self.block(input)
+             ^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1789, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/container.py", line 253, in forward
+    input = module(input)
+            ^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1789, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/container.py", line 253, in forward
+    input = module(input)
+            ^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1778, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1789, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/modules/batchnorm.py", line 210, in forward
+    return F.batch_norm(
+           ^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/torch/nn/functional.py", line 2898, in batch_norm
+    return torch.batch_norm(
+           ^^^^^^^^^^^^^^^^^
+KeyboardInterrupt

@@ -1,0 +1,8 @@
+2026-11-27 14:14:29 | =====================================================================================
+2026-11-27 14:14:29 | Phase 2 Stage 1 Full Fine-Tuning | Run Dir: /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage1_full_ft/mobilenet_stage1_full_ft_20261127_141426_drop02_wd01
+2026-11-27 14:14:29 | Device: cuda:0 (NVIDIA A100-SXM4-80GB) | PyTorch: 2.13.0+cu130 | Seed: 42
+2026-11-27 14:14:29 | Model: mobilenet_v3_large | freeze_backbone=False | dropout=0.2 | bn_momentum=0.1 | Params: 4,204,594/4,204,594
+2026-11-27 14:14:29 | Optimizer: adamw | Backbone LR=5e-06 | Classifier LR=3e-05 | WD=0.1 | Batch=64 | Norm=imagenet | Aug=none | LossWeights=(NF=1.00, FL=2.0963)
+2026-11-27 14:14:29 | Scheduler: ReduceLROnPlateau(factor=0.3, patience=5, min_backbone_lr=1e-08, min_classifier_lr=1e-07) | Epochs=60
+2026-11-27 14:14:29 | Data: Train=46,637 (FL=8,645, NF=37,992, Sampling=full_training_data, PerEpoch=46,637) | Holdout V1=8,230 | Test=9,187
+2026-11-27 14:14:29 | =====================================================================================

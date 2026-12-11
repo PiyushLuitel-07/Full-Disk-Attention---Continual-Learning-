@@ -1,0 +1,45 @@
+2026-12-07 18:10:57,723 INFO    MainThread:3511657 [wandb_setup.py:_flush():81] Current SDK version is 0.30.0
+2026-12-07 18:10:57,723 INFO    MainThread:3511657 [wandb_setup.py:_flush():81] Configure stats pid to 3511657
+2026-12-07 18:10:57,723 INFO    MainThread:3511657 [wandb_setup.py:_flush():81] Loading settings from environment variables
+2026-12-07 18:10:57,723 INFO    MainThread:3511657 [wandb_init.py:setup_run_log_directory():739] Logging user logs to /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage1_full_ft/mobilenet_stage1_full_ft_20261207_181057_dec7_stage1_low_lr_unweighted/wandb/run-20261207_181057-4v0ap5gt/logs/debug.log
+2026-12-07 18:10:57,723 INFO    MainThread:3511657 [wandb_init.py:setup_run_log_directory():740] Logging internal logs to /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage1_full_ft/mobilenet_stage1_full_ft_20261207_181057_dec7_stage1_low_lr_unweighted/wandb/run-20261207_181057-4v0ap5gt/logs/debug-internal.log
+2026-12-07 18:10:57,723 INFO    MainThread:3511657 [wandb_init.py:init():783] calling init triggers
+2026-12-07 18:10:57,723 INFO    MainThread:3511657 [wandb_init.py:init():788] wandb.init called with sweep_config: {}
+config: {'model': 'mobilenet_v3_large', 'pretrained': True, 'freeze_backbone': False, 'trainable_backbone_blocks': 2, 'classifier_hidden_dim': 1280, 'dropout': 0.2, 'bn_momentum': 0.1, 'image_size': 512, 'normalization': 'imagenet', 'mean': [0.485, 0.456, 0.406], 'std': [0.229, 0.224, 0.225], 'sampling': 'full_training_data', 'loss': 'ordinary_cross_entropy', 'nf_class_weight': 1.0, 'fl_class_weight': None, 'augmentation': 'none', 'optimizer': 'adamw', 'backbone_learning_rate': 5e-07, 'classifier_learning_rate': 3e-06, 'min_backbone_learning_rate': 1e-08, 'min_classifier_learning_rate': 1e-07, 'weight_decay': 0.1, 'batch_size': 64, 'epochs': 35, 'scheduler': 'reduce_lr_on_plateau', 'scheduler_patience': 5, 'scheduler_factor': 0.3, 'mature_min_epoch': 5, 'mature_min_train_css': 0.9, 'num_workers': 8, 'random_seed': 42, '_wandb': {}}
+2026-12-07 18:10:57,728 INFO    MainThread:3511657 [wandb_init.py:init():831] starting backend
+2026-12-07 18:10:57,729 INFO    MainThread:3511657 [wandb_init.py:init():846] sending inform_init request
+2026-12-07 18:10:57,783 INFO    MainThread:3511657 [wandb_init.py:init():851] backend started and connected
+2026-12-07 18:10:57,810 INFO    MainThread:3511657 [wandb_init.py:init():921] updated telemetry
+2026-12-07 18:10:57,821 INFO    MainThread:3511657 [wandb_init.py:init():944] communicating run to backend with 90.0 second timeout
+2026-12-07 18:10:58,096 INFO    MainThread:3511657 [wandb_init.py:init():981] starting run threads in backend
+2026-12-07 18:10:58,167 INFO    MainThread:3511657 [wandb_run.py:_console_start():2531] atexit reg
+2026-12-07 18:10:58,167 INFO    MainThread:3511657 [wandb_run.py:_redirect():2381] redirect: wrap_raw
+2026-12-07 18:10:58,167 INFO    MainThread:3511657 [wandb_run.py:_redirect():2450] Wrapping output streams.
+2026-12-07 18:10:58,167 INFO    MainThread:3511657 [wandb_run.py:_redirect():2473] Redirects installed.
+2026-12-07 18:10:58,169 INFO    MainThread:3511657 [wandb_init.py:init():1019] run started, returning control to user process
+2026-12-07 18:10:58,806 INFO    MainThread:3511657 [wandb_run.py:_config_callback():1283] config_cb None None {'device': 'cuda:0', 'gpu_name': 'NVIDIA A100-SXM4-80GB', 'train_original_samples': 31061, 'train_samples_per_epoch': 31061, 'train_original_fl': 7000, 'train_effective_fl': 7000, 'holdout_samples': 32225, 'test_samples': 5557, 'total_parameters': 4204594, 'trainable_parameters': 4204594, 'train_csv': '/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/data_labeling/data_labels/continual_stages_dec7_revised/Stage1_train.csv', 'holdout_csv': '/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/data_labeling/data_labels/continual_stages_dec7_revised/Stage1_holdout.csv', 'test_csv': '/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/data_labeling/data_labels/continual_stages_dec7_revised/test_2025_2026_8m.csv', 'pytorch_version': '2.13.0+cu130', 'fl_class_weight': 1.0}
+2026-12-07 18:33:00,250 INFO    wandb-AsyncioManager-main:3511657 [service_client.py:_forward_responses():122] [no run ID] Reached EOF.
+2026-12-07 18:33:00,250 INFO    wandb-AsyncioManager-main:3511657 [mailbox.py:close():154] [no run ID] Closing mailbox, abandoning 2 handles.
+2026-12-07 18:33:00,251 ERROR   wandb-AsyncioManager-main:3511657 [asyncio_manager.py:fn_wrap_exceptions():197] Uncaught exception in run_soon callback.
+Traceback (most recent call last):
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/wandb/sdk/lib/asyncio_manager.py", line 195, in fn_wrap_exceptions
+    await fn()
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/wandb/sdk/lib/run_messages.py", line 90, in loop
+    await asyncio_compat.race(
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/wandb/sdk/lib/asyncio_compat.py", line 279, in race
+    async with open_task_group(race=True) as tg:
+  File "/usr/lib/python3.12/contextlib.py", line 217, in __aexit__
+    await anext(self.gen)
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/wandb/sdk/lib/asyncio_compat.py", line 241, in open_task_group
+    await task_group._wait_all(race=race, timeout=exit_timeout)
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/wandb/sdk/lib/asyncio_compat.py", line 181, in _wait_all
+    raise exc
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/wandb/sdk/lib/run_messages.py", line 113, in _print_all
+    result = await handle.wait_async(timeout=None)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/wandb/sdk/mailbox/mailbox_handle.py", line 127, in wait_async
+    response = await self._handle.wait_async(timeout=timeout)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/lib/python3.12/site-packages/wandb/sdk/mailbox/response_handle.py", line 123, in wait_async
+    raise HandleAbandonedError()
+wandb.sdk.mailbox.mailbox_handle.HandleAbandonedError

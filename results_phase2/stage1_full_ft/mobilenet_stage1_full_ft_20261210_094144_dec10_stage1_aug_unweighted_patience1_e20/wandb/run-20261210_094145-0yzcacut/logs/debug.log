@@ -1,0 +1,25 @@
+2026-12-10 09:41:45,258 INFO    MainThread:2631709 [wandb_setup.py:_flush():81] Current SDK version is 0.30.0
+2026-12-10 09:41:45,258 INFO    MainThread:2631709 [wandb_setup.py:_flush():81] Configure stats pid to 2631709
+2026-12-10 09:41:45,259 INFO    MainThread:2631709 [wandb_setup.py:_flush():81] Loading settings from environment variables
+2026-12-10 09:41:45,259 INFO    MainThread:2631709 [wandb_init.py:setup_run_log_directory():739] Logging user logs to /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage1_full_ft/mobilenet_stage1_full_ft_20261210_094144_dec10_stage1_aug_unweighted_patience1_e20/wandb/run-20261210_094145-0yzcacut/logs/debug.log
+2026-12-10 09:41:45,259 INFO    MainThread:2631709 [wandb_init.py:setup_run_log_directory():740] Logging internal logs to /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage1_full_ft/mobilenet_stage1_full_ft_20261210_094144_dec10_stage1_aug_unweighted_patience1_e20/wandb/run-20261210_094145-0yzcacut/logs/debug-internal.log
+2026-12-10 09:41:45,259 INFO    MainThread:2631709 [wandb_init.py:init():783] calling init triggers
+2026-12-10 09:41:45,259 INFO    MainThread:2631709 [wandb_init.py:init():788] wandb.init called with sweep_config: {}
+config: {'model': 'mobilenet_v3_large', 'pretrained': True, 'freeze_backbone': False, 'trainable_backbone_blocks': 2, 'classifier_hidden_dim': 1280, 'dropout': 0.22390435199863215, 'bn_momentum': 0.1, 'image_size': 512, 'normalization': 'imagenet', 'mean': [0.485, 0.456, 0.406], 'std': [0.229, 0.224, 0.225], 'sampling': 'full_training_data', 'loss': 'ordinary_cross_entropy', 'nf_class_weight': 1.0, 'fl_class_weight': None, 'augmentation': 'fl_expand_hflip_rot5', 'optimizer': 'adamw', 'backbone_learning_rate': 7.944254543832949e-06, 'classifier_learning_rate': 1.3896074884381348e-05, 'min_backbone_learning_rate': 1e-08, 'min_classifier_learning_rate': 1e-07, 'weight_decay': 0.1965771535821511, 'batch_size': 64, 'epochs': 20, 'scheduler_patience': 1, 'scheduler_factor': 0.3, 'mature_min_epoch': 5, 'mature_min_train_css': 0.9, 'num_workers': 8, 'random_seed': 42, '_wandb': {}}
+2026-12-10 09:41:45,259 INFO    MainThread:2631709 [wandb_init.py:init():831] starting backend
+2026-12-10 09:41:45,259 INFO    MainThread:2631709 [wandb_init.py:init():846] sending inform_init request
+2026-12-10 09:41:45,311 INFO    MainThread:2631709 [wandb_init.py:init():851] backend started and connected
+2026-12-10 09:41:45,330 INFO    MainThread:2631709 [wandb_init.py:init():921] updated telemetry
+2026-12-10 09:41:45,341 INFO    MainThread:2631709 [wandb_init.py:init():944] communicating run to backend with 90.0 second timeout
+2026-12-10 09:41:45,609 INFO    MainThread:2631709 [wandb_init.py:init():981] starting run threads in backend
+2026-12-10 09:41:45,680 INFO    MainThread:2631709 [wandb_run.py:_console_start():2531] atexit reg
+2026-12-10 09:41:45,681 INFO    MainThread:2631709 [wandb_run.py:_redirect():2381] redirect: wrap_raw
+2026-12-10 09:41:45,681 INFO    MainThread:2631709 [wandb_run.py:_redirect():2450] Wrapping output streams.
+2026-12-10 09:41:45,681 INFO    MainThread:2631709 [wandb_run.py:_redirect():2473] Redirects installed.
+2026-12-10 09:41:45,683 INFO    MainThread:2631709 [wandb_init.py:init():1019] run started, returning control to user process
+2026-12-10 09:41:46,531 INFO    MainThread:2631709 [wandb_run.py:_config_callback():1283] config_cb None None {'device': 'cuda:0', 'gpu_name': 'NVIDIA A100-SXM4-80GB', 'train_original_samples': 31061, 'train_samples_per_epoch': 45061, 'train_original_fl': 7000, 'train_effective_fl': 21000, 'holdout_samples': 32225, 'test_samples': 5557, 'total_parameters': 4204594, 'trainable_parameters': 4204594, 'train_csv': '/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/data_labeling/data_labels/continual_stages_dec7_revised/Stage1_train.csv', 'holdout_csv': '/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/data_labeling/data_labels/continual_stages_dec7_revised/Stage1_holdout.csv', 'test_csv': '/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/data_labeling/data_labels/continual_stages_dec7_revised/test_2025_2026_8m.csv', 'pytorch_version': '2.13.0+cu130', 'fl_class_weight': 1.0}
+2026-12-10 10:55:49,946 INFO    MainThread:2631709 [wandb_run.py:_finish():2303] finishing run piyush-luitel-texas-christian-university/Full disk attention solar flare prediction with continual learning/0yzcacut
+2026-12-10 10:55:49,947 INFO    MainThread:2631709 [wandb_run.py:_atexit_cleanup():2498] got exitcode: 0
+2026-12-10 10:55:49,947 INFO    MainThread:2631709 [wandb_run.py:_restore():2480] restore
+2026-12-10 10:55:49,947 INFO    MainThread:2631709 [wandb_run.py:_restore():2486] restore done
+2026-12-10 10:55:50,664 INFO    MainThread:2631709 [wandb_run.py:_footer_sync_info():3901] logging synced files

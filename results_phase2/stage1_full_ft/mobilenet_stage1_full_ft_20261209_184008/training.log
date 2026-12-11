@@ -1,0 +1,16 @@
+2026-12-09 18:40:09 | =====================================================================================
+2026-12-09 18:40:09 | Phase 2 Stage 1 Full Fine-Tuning | Run Dir: /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage1_full_ft/mobilenet_stage1_full_ft_20261209_184008
+2026-12-09 18:40:09 | Device: cuda:0 (NVIDIA A100-SXM4-80GB) | PyTorch: 2.13.0+cu130 | Seed: 42
+2026-12-09 18:40:09 | Model: mobilenet_v3_large | freeze_backbone=False | dropout=0.241892338774248 | bn_momentum=0.1 | Params: 4,204,594/4,204,594
+2026-12-09 18:40:09 | Optimizer: adamw | Backbone LR=7.931510351303412e-06 | Classifier LR=6.239130304911444e-06 | WD=0.11421887297897448 | Batch=64 | Norm=imagenet | Aug=none | LossWeights=(NF=1.00, FL=1.8540)
+2026-12-09 18:40:09 | Scheduler: ReduceLROnPlateau(factor=0.3, patience=1, min_backbone_lr=1e-08, min_classifier_lr=1e-07) | Epochs=20 | Selection=V1 CSS@0.50
+2026-12-09 18:40:09 | Data: Train=31,061 (FL=7,000, NF=24,061, Sampling=full_training_data, PerEpoch=31,061) | Holdout V1=32,225 | Test=5,557
+2026-12-09 18:40:09 | =====================================================================================
+2026-12-09 18:43:20 | Epoch 01/20 | BackboneLR=7.93e-06 | ClassifierLR=6.24e-06 | Time=190.3s (train=135.5s, v1=54.7s)
+2026-12-09 18:43:20 |   Train           | Loss=0.6057 | CSS=0.0567 TSS=0.0472 HSS=0.0682 F1=0.1162 | Prec=0.5089 Rec=0.0656 Acc=0.7752
+2026-12-09 18:43:20 |   Holdout V1      | Loss=0.2257 | CSS=0.0840 TSS=0.0661 HSS=0.1066 F1=0.1238 | Prec=0.3924 Rec=0.0735 Acc=0.9367
+2026-12-09 18:43:20 |   [CHECKPOINT SAVED] best_holdout (Best V1 CSS=0.0840 @ ep 1)
+2026-12-09 18:45:47 | Epoch 02/20 | BackboneLR=7.93e-06 | ClassifierLR=6.24e-06 | Time=147.9s (train=105.1s, v1=42.7s)
+2026-12-09 18:45:47 |   Train           | Loss=0.4955 | CSS=0.4075 TSS=0.4114 HSS=0.4037 F1=0.5416 | Prec=0.5278 Rec=0.5561 Acc=0.7878
+2026-12-09 18:45:47 |   Holdout V1      | Loss=0.2392 | CSS=0.3253 TSS=0.3123 HSS=0.3389 F1=0.3754 | Prec=0.4132 Rec=0.3439 Acc=0.9304
+2026-12-09 18:45:47 |   [CHECKPOINT SAVED] best_holdout (Best V1 CSS=0.3253 @ ep 2)

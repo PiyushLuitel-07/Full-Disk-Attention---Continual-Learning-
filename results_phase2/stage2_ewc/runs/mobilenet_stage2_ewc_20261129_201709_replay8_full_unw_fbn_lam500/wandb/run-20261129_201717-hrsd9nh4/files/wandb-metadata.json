@@ -1,0 +1,64 @@
+{
+  "os": "Linux-6.8.0-55-generic-x86_64-with-glibc2.39",
+  "python": "CPython 3.12.3",
+  "startedAt": "2026-11-30T01:17:17.584510Z",
+  "args": [
+    "--replay-csv",
+    "data_labeling/data_labels/GOES_2010_2018_NOAA_2019_2026/CL_Labels_noaa_dates/stage1_fl_replay.csv",
+    "--replay-batch-size",
+    "8",
+    "--sampling",
+    "full_training_data",
+    "--loss",
+    "ordinary_cross_entropy",
+    "--augmentation",
+    "both_flip_rot5",
+    "--freeze-bn",
+    "--ewc-lambda",
+    "500",
+    "--run-name",
+    "replay8_full_unw_fbn_lam500"
+  ],
+  "program": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/modeling_phase2/experiment_02_stage2_ewc/train_stage2.py",
+  "codePath": "modeling_phase2/experiment_02_stage2_ewc/train_stage2.py",
+  "codePathLocal": "modeling_phase2/experiment_02_stage2_ewc/train_stage2.py",
+  "git": {
+    "remote": "git@github.com:PiyushLuitel-07/Full-Disk-Attention---Continual-Learning-.git",
+    "commit": "a99e71ea8c7b5d826758b8acfc0b503442d6f445"
+  },
+  "email": "piyush.luitel@tcu.edu",
+  "root": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage2_ewc/runs/mobilenet_stage2_ewc_20261129_201709_replay8_full_unw_fbn_lam500",
+  "host": "nova",
+  "executable": "/home/piyushluitel/Full-Disk-Attention---Continual-Learning-/.venv/bin/python",
+  "cpu_count": 96,
+  "cpu_count_logical": 192,
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "gpu_count": 2,
+  "disk": {
+    "/": {
+      "total": "30237158154240",
+      "used": "5529886646272"
+    }
+  },
+  "memory": {
+    "total": "270093746176"
+  },
+  "gpu_nvidia": [
+    {
+      "name": "NVIDIA A100-SXM4-80GB",
+      "memoryTotal": "85899345920",
+      "cudaCores": 6912,
+      "architecture": "Ampere",
+      "uuid": "GPU-7f3541aa-25c3-b819-7598-d9fc96759313"
+    },
+    {
+      "name": "NVIDIA A100-SXM4-80GB",
+      "memoryTotal": "85899345920",
+      "cudaCores": 6912,
+      "architecture": "Ampere",
+      "uuid": "GPU-70f725f4-a43a-c884-15a8-8256dee631af"
+    }
+  ],
+  "cudaVersion": "13.0",
+  "writerId": "8ywn86e8k1t1nzd3vepw5hm6cm8r22r4"
+}
