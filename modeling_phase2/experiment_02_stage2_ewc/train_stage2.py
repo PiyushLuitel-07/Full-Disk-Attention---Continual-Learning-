@@ -572,6 +572,8 @@ def main():
                 "v1_retention_ratio": v1_ret,
                 "macro_holdout/css": macro_v1_v2,
                 "combined_holdout/css": combined_m["css"],
+                # Preserve the historical sweep metric for the default protocol.
+                "best_combined_holdout/css": best_selection_value if not selection_is_macro else float("nan"),
                 "best_selection/value": best_selection_value,
                 "best_selection/epoch": best_selection_ep,
                 "combined_holdout/roc_auc": combined_m.get("roc_auc", float("nan")),

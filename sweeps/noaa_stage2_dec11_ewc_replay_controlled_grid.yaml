@@ -1,0 +1,59 @@
+name: noaa_stage2_dec11_ewc_replay_controlled_grid
+program: modeling_phase2/experiment_02_stage2_ewc/train_stage2.py
+method: grid
+metric:
+  # Professor-requested primary Stage-2 selection/optimization metric.
+  name: best_combined_holdout/css
+  goal: maximize
+
+# Controlled 6 x 2 x 2 comparison. Every optimizer, scheduler, class-weight,
+# normalization, and BN choice matches the selected Stage-1 recipe. Only the
+# continual-learning mechanisms below vary.
+parameters:
+  ewc-lambda:
+    # Covers very light through moderate retention pressure. The completed
+    # EWC-only probes found lambda >= 25 harmful, so omit that region here.
+    values: [0.01, 0.05, 0.25, 1.0, 5.0, 10.0]
+  replay-csv:
+    values:
+      - data_labeling/data_labels/replay_buffers_dec10/stage1_flare_only_replay.csv
+      - data_labeling/data_labels/replay_buffers_dec10/stage1_balanced_replay.csv
+  replay-batch-size:
+    values: [2, 4]
+
+command:
+  - .venv/bin/python
+  - ${program}
+  - --anchor
+  - results_phase2/stage2_ewc/anchors/stage1_dec9_best_ep2_ewc_ready.pt
+  - --selection-metric
+  - combined_v1v2_css
+  - --augmentation
+  - none
+  - --loss
+  - sqrt_inverse_weighted_cross_entropy
+  - --nf-weight
+  - "1.0"
+  # Do not pass --fl-weight: trainer computes Stage-2 sqrt(NF / FL)=2.4947.
+  - --backbone-lr
+  - "7.944254543832949e-06"
+  - --classifier-lr
+  - "1.3896074884381348e-05"
+  - --weight-decay
+  - "0.1965771535821511"
+  - --batch-size
+  - "64"
+  - --epochs
+  - "10"
+  - --scheduler-patience
+  - "5"
+  - --scheduler-factor
+  - "0.3"
+  - --replay-loss-weight
+  - "1.0"
+  - --freeze-bn
+  - --seed
+  - "42"
+  # Test remains untouched during the sweep. Audit only its selected winner.
+  - --skip-test
+  - ${args}
