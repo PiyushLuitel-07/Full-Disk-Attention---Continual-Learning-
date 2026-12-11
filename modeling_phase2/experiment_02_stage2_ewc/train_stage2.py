@@ -88,7 +88,9 @@ def parse_args():
     )
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--num-workers", type=int, default=None)
-    parser.add_argument("--freeze-bn", action="store_true", help="Freeze BatchNorm running stats at Stage 1 values.")
+    bn_group = parser.add_mutually_exclusive_group()
+    bn_group.add_argument("--freeze-bn", action="store_true", help="Freeze BatchNorm running statistics.")
+    bn_group.add_argument("--adapt-bn", action="store_true", help="Update BatchNorm running statistics on current-stage batches.")
     parser.add_argument("--skip-test", action="store_true", help="Do not evaluate the untouched final test set.")
     parser.add_argument("--skip-wandb", action="store_true")
     parser.add_argument("--run-name", type=str, default=None)
@@ -144,6 +146,8 @@ def resolve_config(base_config, anchor, args):
             cfg["loss"] = "mild_weighted_cross_entropy"
     if args.freeze_bn:
         cfg["adapt_batchnorm_running_stats"] = False
+    if args.adapt_bn:
+        cfg["adapt_batchnorm_running_stats"] = True
     if cfg["ewc_lambda"] < 0:
         raise ValueError("ewc_lambda must be non-negative.")
     cfg["train_csv"] = str(args.train_csv if args.train_csv is not None else STAGE2_TRAIN_CSV)
