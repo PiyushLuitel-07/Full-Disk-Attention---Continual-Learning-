@@ -44,6 +44,8 @@ CONFIG = {
 
     "epochs": 35,
     "scheduler": "reduce_lr_on_plateau",
+    # Default protocol: pooled V1+V2 CSS. A macro V1/V2 diagnostic is opt-in.
+    "selection_metric": "combined_v1v2_css",
     "scheduler_patience": 5,
     "scheduler_factor": 0.3,
 

@@ -1,7 +1,8 @@
 """Train Phase 2 Stage 2 MobileNetV3-Large with EWC from the Stage 1 anchor.
 
 Pipeline rules:
-- Checkpoint selection within a run: Best combined V1+V2 holdout CSS across epoch >= 1.
+- Default checkpoint selection: Best pooled V1+V2 holdout CSS across epoch >= 1.
+- Optional diagnostic selection: macro mean of V1 and V2 CSS.
 - Hyperparameter / lambda tuning across runs: V1 + V2 (retention + adaptation).
 - Test set (test_2025_2026_8m.csv): Evaluated once at Epoch 0 (zero-shot) and on final
   selected checkpoints; never used for tuning or checkpoint selection. Use --skip-test
@@ -81,6 +82,10 @@ def parse_args():
     parser.add_argument("--batch-size", type=int, default=None)
     parser.add_argument("--scheduler-patience", type=int, default=None)
     parser.add_argument("--scheduler-factor", type=float, default=None)
+    parser.add_argument(
+        "--selection-metric", choices=["combined_v1v2_css", "macro_v1_v2_css"], default=None,
+        help="Metric used for checkpoint selection and ReduceLROnPlateau scheduling.",
+    )
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--num-workers", type=int, default=None)
     parser.add_argument("--freeze-bn", action="store_true", help="Freeze BatchNorm running stats at Stage 1 values.")
@@ -125,6 +130,7 @@ def resolve_config(base_config, anchor, args):
         "batch_size": args.batch_size,
         "scheduler_patience": args.scheduler_patience,
         "scheduler_factor": args.scheduler_factor,
+        "selection_metric": args.selection_metric,
         "random_seed": args.seed,
         "num_workers": args.num_workers,
     }
@@ -390,7 +396,7 @@ def main():
         if cfg["evaluate_test"] else None
     )
 
-    # Combined V1+V2 holdout (professor's suggestion: use as primary checkpoint selection criterion).
+    # Combined V1+V2 holdout (the default professor-requested selection criterion).
     # V1 (7,900 neg: 43% NF, 17% B, 41% C) + V2 (1,497 neg: 98.5% C) → combined (9,397 neg: 36% NF, 14% B, 50% C).
     # Reduces covariate shift from 75 pts (V2-only) to 26 pts (combined) vs training neg distribution.
     combined_holdout_ds = ConcatDataset([v1_loader.dataset, loaders["holdout"].dataset])
@@ -462,7 +468,10 @@ def main():
                    if expanded is not None else "")
                 + f" | V1={len(v1_loader.dataset):,} | V2={len(loaders['holdout'].dataset):,}"
                 + (f" | Test={len(test_loader.dataset):,}" if test_loader is not None else " | Test=SKIPPED"))
-    logger.info(f"Loss: {cfg['loss']} (NF={nf_w:.2f}, FL={fl_w:.4f}) | Epochs={cfg['epochs']}")
+    logger.info(
+        f"Loss: {cfg['loss']} (NF={nf_w:.2f}, FL={fl_w:.4f}) | Epochs={cfg['epochs']} | "
+        f"Selection/Scheduler={cfg['selection_metric']}"
+    )
     if replay_loader is not None:
         logger.info(
             f"Replay loss: ordinary cross-entropy | per-example weight={cfg['replay_loss_weight']:.2f} "
@@ -484,10 +493,12 @@ def main():
     if test_ep0 is not None:
         logger.info(format_metrics("Test (8m)", test_ep0))
 
-    best_combined_ckpt = run_dir / "stage2_best_combined.pt"
+    selection_is_macro = cfg["selection_metric"] == "macro_v1_v2_css"
+    best_checkpoint_label = "best_macro" if selection_is_macro else "best_combined"
+    best_checkpoint_path = run_dir / f"stage2_{best_checkpoint_label}.pt"
     last_ckpt = run_dir / "stage2_last.pt"
-    best_combined_css = float("-inf")
-    best_combined_ep = 0
+    best_selection_value = float("-inf")
+    best_selection_ep = 0
     epoch_rows = []
 
     for epoch in range(1, int(cfg["epochs"]) + 1):
@@ -499,20 +510,21 @@ def main():
         elapsed = time.perf_counter() - t0
 
         macro_v1_v2 = 0.5 * (v1_m["css"] + v2_m["css"])
+        selection_value = macro_v1_v2 if selection_is_macro else combined_m["css"]
         blr = optimizer.param_groups[0]["lr"]
         clr = optimizer.param_groups[-1]["lr"]
-        scheduler.step(combined_m["css"])
+        scheduler.step(selection_value)
         new_blr = optimizer.param_groups[0]["lr"]
         new_clr = optimizer.param_groups[-1]["lr"]
 
         v1_ret = v1_m["css"] / v1_ep0["css"] if v1_ep0["css"] > 0 else 0.0
 
         saved = []
-        if combined_m["css"] > best_combined_css:
-            best_combined_css = combined_m["css"]
-            best_combined_ep = epoch
-            save_checkpoint(best_combined_ckpt, model, epoch, v1_m, v2_m, train_m, anchor, cfg)
-            saved.append("best_combined")
+        if selection_value > best_selection_value:
+            best_selection_value = selection_value
+            best_selection_ep = epoch
+            save_checkpoint(best_checkpoint_path, model, epoch, v1_m, v2_m, train_m, anchor, cfg)
+            saved.append(best_checkpoint_label)
         if epoch == int(cfg["epochs"]):
             save_checkpoint(last_ckpt, model, epoch, v1_m, v2_m, train_m, anchor, cfg)
             saved.append("last_epoch")
@@ -531,7 +543,7 @@ def main():
         if saved:
             logger.info(
                 f"  [SAVED] {', '.join(saved)} "
-                f"(Best Combined V1+V2 CSS={best_combined_css:.4f}@ep{best_combined_ep})"
+                f"(Best {cfg['selection_metric']}={best_selection_value:.4f}@ep{best_selection_ep})"
             )
         if new_blr < blr or new_clr < clr:
             logger.info(f"  [LR DECAY] Backbone {blr:.2e} -> {new_blr:.2e} | Classifier {clr:.2e} -> {new_clr:.2e}")
@@ -560,7 +572,8 @@ def main():
                 "v1_retention_ratio": v1_ret,
                 "macro_holdout/css": macro_v1_v2,
                 "combined_holdout/css": combined_m["css"],
-                "best_combined_holdout/css": best_combined_css,
+                "best_selection/value": best_selection_value,
+                "best_selection/epoch": best_selection_ep,
                 "combined_holdout/roc_auc": combined_m.get("roc_auc", float("nan")),
                 **{f"stage2_train/{k}": v for k, v in train_m.items()},
                 **{f"v1_holdout/{k}": v for k, v in v1_m.items()},
@@ -577,7 +590,7 @@ def main():
     ]
     if test_ep0 is not None:
         final_rows.append({"checkpoint": "epoch0_stage1", "epoch": 0, "split": "test", **test_ep0})
-    for label, path in [("best_combined", best_combined_ckpt), ("last_epoch", last_ckpt)]:
+    for label, path in [(best_checkpoint_label, best_checkpoint_path), ("last_epoch", last_ckpt)]:
         if not path.is_file():
             continue
         ckpt = torch.load(path, map_location=device, weights_only=False)
