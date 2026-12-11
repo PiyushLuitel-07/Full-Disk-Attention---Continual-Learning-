@@ -54,6 +54,4 @@ command:
   - --freeze-bn
   - --seed
   - "42"
-  # Test remains untouched during the sweep. Audit only its selected winner.
-  - --skip-test
   - ${args}
