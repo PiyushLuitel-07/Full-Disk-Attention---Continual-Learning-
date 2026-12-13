@@ -1,0 +1,41 @@
+name: noaa_stage2_dec13_newsplit_ewc_only
+program: modeling_phase2/experiment_02_stage2_ewc/train_stage2.py
+method: grid
+metric: {name: best_combined_holdout/css, goal: maximize}
+parameters:
+  ewc-lambda: {values: [0.01, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 25.0, 100.0, 500.0]}
+command:
+  - .venv/bin/python
+  - ${program}
+  - --anchor
+  - results_phase2/stage2_ewc/anchors/stage1_dec9_best_ep2_ewc_ready.pt
+  - --train-csv
+  - data_labeling/data_labels/stage2_jul_dec2023_probe/Stage2_train.csv
+  - --holdout-csv
+  - data_labeling/data_labels/stage2_jul_dec2023_probe/Stage2_holdout.csv
+  - --selection-metric
+  - combined_v1v2_css
+  - --augmentation
+  - none
+  - --loss
+  - sqrt_inverse_weighted_cross_entropy
+  - --nf-weight
+  - "1.0"
+  - --backbone-lr
+  - "7.944254543832949e-06"
+  - --classifier-lr
+  - "1.3896074884381348e-05"
+  - --weight-decay
+  - "0.1965771535821511"
+  - --batch-size
+  - "64"
+  - --epochs
+  - "10"
+  - --scheduler-patience
+  - "1"
+  - --scheduler-factor
+  - "0.3"
+  - --freeze-bn
+  - --seed
+  - "42"
+  - ${args}
