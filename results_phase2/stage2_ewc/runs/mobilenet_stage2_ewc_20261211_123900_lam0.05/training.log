@@ -1,0 +1,15 @@
+2026-12-11 12:39:00 | Replay enabled: 600 samples | batch=2 + Stage2 batch=62
+2026-12-11 12:39:03 | =====================================================================================
+2026-12-11 12:39:03 | Phase 2 Stage 2 EWC | Run Dir: /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage2_ewc/runs/mobilenet_stage2_ewc_20261211_123900_lam0.05
+2026-12-11 12:39:03 | Anchor: results_phase2/stage2_ewc/anchors/stage1_dec9_best_ep2_ewc_ready.pt
+2026-12-11 12:39:03 | Device: cuda:0 | Seed: 42 | EWC lambda=0.05 | Adapt BN=False
+2026-12-11 12:39:03 | Optimizer: adamw | Backbone LR=7.944254543832949e-06 | Classifier LR=1.3896074884381348e-05 | WD=0.1965771535821511
+2026-12-11 12:39:03 | Data: Stage2_train=27,312 (FL=3,781, NF=23,531) | V1=32,225 | V2=2,676 | Test=SKIPPED
+2026-12-11 12:39:03 | Loss: sqrt_inverse_weighted_cross_entropy (NF=1.00, FL=2.4947) | Epochs=10 | Selection/Scheduler=combined_v1v2_css
+2026-12-11 12:39:03 | Replay loss: ordinary cross-entropy | per-example weight=1.00 (Stage 2 class weighting is not applied to replay samples)
+2026-12-11 12:39:03 | =====================================================================================
+2026-12-11 12:40:49 | Epoch 00 (Stage 1 Zero-Shot Baseline):
+2026-12-11 12:40:49 |   V1 Holdout      | Loss=0.2726 | CSS=0.3578 AUC=0.8337 TSS=0.3609 HSS=0.3547 F1=0.3947 | Prec=0.3876 Rec=0.4020 FPR=0.0411
+2026-12-11 12:40:49 |   V2 Holdout      | Loss=0.7018 | CSS=0.1948 AUC=0.6312 TSS=0.1953 HSS=0.1942 F1=0.5584 | Prec=0.5438 Rec=0.5739 FPR=0.3785
+2026-12-11 12:40:49 |   Combined V1+V2  | Loss=0.3054 | CSS=0.4055 AUC=0.8521 TSS=0.4095 HSS=0.4015 F1=0.4565 | Prec=0.4469 Rec=0.4665 FPR=0.0570
+2026-12-11 12:40:49 |   Macro Avg V1+V2 | CSS=0.2763

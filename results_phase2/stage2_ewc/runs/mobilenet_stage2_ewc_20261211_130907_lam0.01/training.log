@@ -1,0 +1,10 @@
+2026-12-11 13:09:07 | Replay enabled: 600 samples | batch=2 + Stage2 batch=62
+2026-12-11 13:09:09 | =====================================================================================
+2026-12-11 13:09:09 | Phase 2 Stage 2 EWC | Run Dir: /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage2_ewc/runs/mobilenet_stage2_ewc_20261211_130907_lam0.01
+2026-12-11 13:09:09 | Anchor: results_phase2/stage2_ewc/anchors/stage1_dec9_best_ep2_ewc_ready.pt
+2026-12-11 13:09:09 | Device: cuda:0 | Seed: 42 | EWC lambda=0.01 | Adapt BN=False
+2026-12-11 13:09:09 | Optimizer: adamw | Backbone LR=7.944254543832949e-06 | Classifier LR=1.3896074884381348e-05 | WD=0.1965771535821511
+2026-12-11 13:09:09 | Data: Stage2_train=27,312 (FL=3,781, NF=23,531) | V1=32,225 | V2=2,676 | Test=SKIPPED
+2026-12-11 13:09:09 | Loss: sqrt_inverse_weighted_cross_entropy (NF=1.00, FL=2.4947) | Epochs=10 | Selection/Scheduler=combined_v1v2_css
+2026-12-11 13:09:09 | Replay loss: ordinary cross-entropy | per-example weight=1.00 (Stage 2 class weighting is not applied to replay samples)
+2026-12-11 13:09:09 | =====================================================================================

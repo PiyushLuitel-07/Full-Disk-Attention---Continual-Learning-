@@ -1,0 +1,92 @@
+2026-12-11 17:12:41 | Replay enabled: 600 samples | batch=2 + Stage2 batch=62
+2026-12-11 17:12:42 | =====================================================================================
+2026-12-11 17:12:42 | Phase 2 Stage 2 EWC | Run Dir: /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage2_ewc/runs/mobilenet_stage2_ewc_20261211_171241_lam0.05
+2026-12-11 17:12:42 | Anchor: results_phase2/stage2_ewc/anchors/stage1_dec9_best_ep2_ewc_ready.pt
+2026-12-11 17:12:42 | Device: cuda:0 | Seed: 42 | EWC lambda=0.05 | Adapt BN=False
+2026-12-11 17:12:42 | Optimizer: adamw | Backbone LR=7.944254543832949e-06 | Classifier LR=1.3896074884381348e-05 | WD=0.1965771535821511
+2026-12-11 17:12:42 | Data: Stage2_train=27,312 (FL=3,781, NF=23,531) | V1=32,225 | V2=2,676 | Test=5,557
+2026-12-11 17:12:42 | Loss: sqrt_inverse_weighted_cross_entropy (NF=1.00, FL=2.4947) | Epochs=10 | Selection/Scheduler=combined_v1v2_css
+2026-12-11 17:12:42 | Replay loss: ordinary cross-entropy | per-example weight=1.00 (Stage 2 class weighting is not applied to replay samples)
+2026-12-11 17:12:42 | =====================================================================================
+2026-12-11 17:14:16 | Epoch 00 (Stage 1 Zero-Shot Baseline):
+2026-12-11 17:14:16 |   V1 Holdout      | Loss=0.2726 | CSS=0.3578 AUC=0.8337 TSS=0.3609 HSS=0.3547 F1=0.3947 | Prec=0.3876 Rec=0.4020 FPR=0.0411
+2026-12-11 17:14:16 |   V2 Holdout      | Loss=0.7018 | CSS=0.1948 AUC=0.6312 TSS=0.1953 HSS=0.1942 F1=0.5584 | Prec=0.5438 Rec=0.5739 FPR=0.3785
+2026-12-11 17:14:16 |   Combined V1+V2  | Loss=0.3054 | CSS=0.4055 AUC=0.8521 TSS=0.4095 HSS=0.4015 F1=0.4565 | Prec=0.4469 Rec=0.4665 FPR=0.0570
+2026-12-11 17:14:16 |   Macro Avg V1+V2 | CSS=0.2763
+2026-12-11 17:14:16 |   Test (8m)       | Loss=0.6988 | CSS=0.2179 AUC=0.6486 TSS=0.2157 HSS=0.2201 F1=0.4605 | Prec=0.4794 Rec=0.4431 FPR=0.2273
+2026-12-11 17:17:45 | Epoch 01/10 | BLR=7.94e-06 CLR=1.39e-05 | Time=209.1s
+2026-12-11 17:17:45 |   Stage2 Train    | Total=0.3692 Task=0.3690 (S2=0.3668, Replay=0.4371) EWC=0.0002 (raw=0.0071) | CSS=0.5635 Prec=0.5243 Rec=0.7420
+2026-12-11 17:17:45 |   V1 Retention  [track] | Loss=0.2165 | CSS=0.3872 AUC=0.8858 TSS=0.4014 HSS=0.3736 F1=0.4145 | Prec=0.3860 Rec=0.4474 FPR=0.0461
+2026-12-11 17:17:45 |   V2 Holdout    [track] | Loss=0.6832 | CSS=0.1459 AUC=0.6601 TSS=0.1523 HSS=0.1396 F1=0.6315 | Prec=0.4863 Rec=0.9007 FPR=0.7483
+2026-12-11 17:17:45 |   Combined V1+V2 [primary] | Loss=0.2522 | CSS=0.4937 AUC=0.8981 TSS=0.5384 HSS=0.4528 F1=0.5105 | Prec=0.4351 Rec=0.6176 FPR=0.0792
+2026-12-11 17:17:45 |   Macro Avg V1+V2 [diagnostic] | CSS=0.2665 | V1_RetRatio=1.082
+2026-12-11 17:17:45 |   [SAVED] best_combined (Best combined_v1v2_css=0.4937@ep1)
+2026-12-11 17:21:10 | Epoch 02/10 | BLR=7.94e-06 CLR=1.39e-05 | Time=204.5s
+2026-12-11 17:21:10 |   Stage2 Train    | Total=0.3298 Task=0.3286 (S2=0.3255, Replay=0.4264) EWC=0.0011 (raw=0.0457) | CSS=0.6150 Prec=0.5772 Rec=0.7650
+2026-12-11 17:21:10 |   V1 Retention  [track] | Loss=0.2575 | CSS=0.4066 AUC=0.8722 TSS=0.4769 HSS=0.3466 F1=0.3977 | Prec=0.3091 Rec=0.5577 FPR=0.0807
+2026-12-11 17:21:10 |   V2 Holdout    [track] | Loss=0.7658 | CSS=0.1105 AUC=0.6369 TSS=0.1161 HSS=0.1050 F1=0.6294 | Prec=0.4729 Rec=0.9406 FPR=0.8244
+2026-12-11 17:21:10 |   Combined V1+V2 [primary] | Loss=0.2965 | CSS=0.4961 AUC=0.8867 TSS=0.5856 HSS=0.4202 F1=0.4882 | Prec=0.3744 Rec=0.7014 FPR=0.1158
+2026-12-11 17:21:10 |   Macro Avg V1+V2 [diagnostic] | CSS=0.2585 | V1_RetRatio=1.136
+2026-12-11 17:21:10 |   [SAVED] best_combined (Best combined_v1v2_css=0.4961@ep2)
+2026-12-11 17:24:30 | Epoch 03/10 | BLR=7.94e-06 CLR=1.39e-05 | Time=200.3s
+2026-12-11 17:24:30 |   Stage2 Train    | Total=0.2946 Task=0.2917 (S2=0.2881, Replay=0.4030) EWC=0.0030 (raw=0.1190) | CSS=0.6679 Prec=0.6311 Rec=0.7935
+2026-12-11 17:24:30 |   V1 Retention  [track] | Loss=0.2450 | CSS=0.3176 AUC=0.8624 TSS=0.3362 HSS=0.3000 F1=0.3474 | Prec=0.3117 Rec=0.3923 FPR=0.0561
+2026-12-11 17:24:30 |   V2 Holdout    [track] | Loss=0.6968 | CSS=0.1717 AUC=0.6506 TSS=0.1768 HSS=0.1668 F1=0.6141 | Prec=0.5035 Rec=0.7869 FPR=0.6101
+2026-12-11 17:24:30 |   Combined V1+V2 [primary] | Loss=0.2798 | CSS=0.4240 AUC=0.8794 TSS=0.4582 HSS=0.3923 F1=0.4555 | Prec=0.3937 Rec=0.5405 FPR=0.0822
+2026-12-11 17:24:30 |   Macro Avg V1+V2 [diagnostic] | CSS=0.2446 | V1_RetRatio=0.888
+2026-12-11 17:27:55 | Epoch 04/10 | BLR=7.94e-06 CLR=1.39e-05 | Time=205.0s
+2026-12-11 17:27:55 |   Stage2 Train    | Total=0.2588 Task=0.2531 (S2=0.2501, Replay=0.3452) EWC=0.0057 (raw=0.2263) | CSS=0.7236 Prec=0.6832 Rec=0.8306
+2026-12-11 17:27:55 |   V1 Retention  [track] | Loss=0.3225 | CSS=0.3571 AUC=0.8539 TSS=0.4480 HSS=0.2847 F1=0.3448 | Prec=0.2498 Rec=0.5561 FPR=0.1081
+2026-12-11 17:27:55 |   V2 Holdout    [track] | Loss=0.8588 | CSS=0.1238 AUC=0.6382 TSS=0.1292 HSS=0.1185 F1=0.6222 | Prec=0.4793 Rec=0.8862 FPR=0.7570
+2026-12-11 17:27:55 |   Combined V1+V2 [primary] | Loss=0.3635 | CSS=0.4437 AUC=0.8703 TSS=0.5413 HSS=0.3636 F1=0.4410 | Prec=0.3262 Rec=0.6801 FPR=0.1387
+2026-12-11 17:27:55 |   Macro Avg V1+V2 [diagnostic] | CSS=0.2404 | V1_RetRatio=0.998
+2026-12-11 17:31:18 | Epoch 05/10 | BLR=7.94e-06 CLR=1.39e-05 | Time=202.8s
+2026-12-11 17:31:18 |   Stage2 Train    | Total=0.2234 Task=0.2142 (S2=0.2112, Replay=0.3080) EWC=0.0092 (raw=0.3666) | CSS=0.7643 Prec=0.7324 Rec=0.8501
+2026-12-11 17:31:18 |   V1 Retention  [track] | Loss=0.3853 | CSS=0.3666 AUC=0.8478 TSS=0.4922 HSS=0.2730 F1=0.3376 | Prec=0.2309 Rec=0.6276 FPR=0.1353
+2026-12-11 17:31:18 |   V2 Holdout    [track] | Loss=0.9011 | CSS=0.1415 AUC=0.6438 TSS=0.1475 HSS=0.1357 F1=0.6262 | Prec=0.4857 Rec=0.8812 FPR=0.7336
+2026-12-11 17:31:18 |   Combined V1+V2 [primary] | Loss=0.4250 | CSS=0.4392 AUC=0.8631 TSS=0.5592 HSS=0.3450 F1=0.4279 | Prec=0.3039 Rec=0.7228 FPR=0.1636
+2026-12-11 17:31:18 |   Macro Avg V1+V2 [diagnostic] | CSS=0.2540 | V1_RetRatio=1.024
+2026-12-11 17:34:44 | Epoch 06/10 | BLR=7.94e-06 CLR=1.39e-05 | Time=205.7s
+2026-12-11 17:34:44 |   Stage2 Train    | Total=0.1998 Task=0.1863 (S2=0.1829, Replay=0.2917) EWC=0.0135 (raw=0.5397) | CSS=0.7941 Prec=0.7623 Rec=0.8700
+2026-12-11 17:34:44 |   V1 Retention  [track] | Loss=0.4809 | CSS=0.3472 AUC=0.8376 TSS=0.4928 HSS=0.2446 F1=0.3145 | Prec=0.2069 Rec=0.6556 FPR=0.1628
+2026-12-11 17:34:44 |   V2 Holdout    [track] | Loss=1.0025 | CSS=0.0918 AUC=0.5971 TSS=0.0954 HSS=0.0884 F1=0.5986 | Prec=0.4708 Rec=0.8217 FPR=0.7263
+2026-12-11 17:34:44 |   Combined V1+V2 [primary] | Loss=0.5212 | CSS=0.4011 AUC=0.8469 TSS=0.5286 HSS=0.3044 F1=0.3951 | Prec=0.2725 Rec=0.7180 FPR=0.1894
+2026-12-11 17:34:44 |   Macro Avg V1+V2 [diagnostic] | CSS=0.2195 | V1_RetRatio=0.970
+2026-12-11 17:38:08 | Epoch 07/10 | BLR=7.94e-06 CLR=1.39e-05 | Time=204.0s
+2026-12-11 17:38:08 |   Stage2 Train    | Total=0.1739 Task=0.1553 (S2=0.1519, Replay=0.2601) EWC=0.0186 (raw=0.7432) | CSS=0.8323 Prec=0.8022 Rec=0.8951
+2026-12-11 17:38:08 |   V1 Retention  [track] | Loss=0.7907 | CSS=0.3202 AUC=0.8224 TSS=0.5293 HSS=0.1937 F1=0.2746 | Prec=0.1665 Rec=0.7832 FPR=0.2539
+2026-12-11 17:38:08 |   V2 Holdout    [track] | Loss=1.3221 | CSS=0.0910 AUC=0.6276 TSS=0.0957 HSS=0.0866 F1=0.6211 | Prec=0.4672 Rec=0.9261 FPR=0.8304
+2026-12-11 17:38:08 |   Combined V1+V2 [primary] | Loss=0.8319 | CSS=0.3740 AUC=0.8351 TSS=0.5558 HSS=0.2516 F1=0.3575 | Prec=0.2273 Rec=0.8368 FPR=0.2811
+2026-12-11 17:38:08 |   Macro Avg V1+V2 [diagnostic] | CSS=0.2056 | V1_RetRatio=0.895
+2026-12-11 17:41:33 | Epoch 08/10 | BLR=7.94e-06 CLR=1.39e-05 | Time=205.2s
+2026-12-11 17:41:33 |   Stage2 Train    | Total=0.1546 Task=0.1302 (S2=0.1271, Replay=0.2266) EWC=0.0244 (raw=0.9752) | CSS=0.8633 Prec=0.8350 Rec=0.9157
+2026-12-11 17:41:33 |   V1 Retention  [track] | Loss=0.6474 | CSS=0.3445 AUC=0.8318 TSS=0.4958 HSS=0.2393 F1=0.3103 | Prec=0.2023 Rec=0.6658 FPR=0.1700
+2026-12-11 17:41:33 |   V2 Holdout    [track] | Loss=1.2527 | CSS=0.1421 AUC=0.6239 TSS=0.1477 HSS=0.1368 F1=0.6199 | Prec=0.4876 Rec=0.8506 FPR=0.7029
+2026-12-11 17:41:33 |   Combined V1+V2 [primary] | Loss=0.6945 | CSS=0.4058 AUC=0.8442 TSS=0.5400 HSS=0.3050 F1=0.3963 | Prec=0.2712 Rec=0.7352 FPR=0.1952
+2026-12-11 17:41:33 |   Macro Avg V1+V2 [diagnostic] | CSS=0.2433 | V1_RetRatio=0.963
+2026-12-11 17:41:33 |   [LR DECAY] Backbone 7.94e-06 -> 2.38e-06 | Classifier 1.39e-05 -> 4.17e-06
+2026-12-11 17:46:03 | Epoch 09/10 | BLR=2.38e-06 CLR=4.17e-06 | Time=270.1s
+2026-12-11 17:46:03 |   Stage2 Train    | Total=0.1239 Task=0.0954 (S2=0.0929, Replay=0.1742) EWC=0.0285 (raw=1.1388) | CSS=0.9027 Prec=0.8775 Rec=0.9419
+2026-12-11 17:46:03 |   V1 Retention  [track] | Loss=0.7376 | CSS=0.3292 AUC=0.8228 TSS=0.4704 HSS=0.2303 F1=0.3018 | Prec=0.1976 Rec=0.6383 FPR=0.1678
+2026-12-11 17:46:03 |   V2 Holdout    [track] | Loss=1.3283 | CSS=0.1234 AUC=0.6148 TSS=0.1277 HSS=0.1192 F1=0.6044 | Prec=0.4830 Rec=0.8073 FPR=0.6796
+2026-12-11 17:46:03 |   Combined V1+V2 [primary] | Loss=0.7834 | CSS=0.3863 AUC=0.8359 TSS=0.5098 HSS=0.2928 F1=0.3851 | Prec=0.2653 Rec=0.7017 FPR=0.1920
+2026-12-11 17:46:03 |   Macro Avg V1+V2 [diagnostic] | CSS=0.2263 | V1_RetRatio=0.920
+2026-12-11 17:50:45 | Epoch 10/10 | BLR=2.38e-06 CLR=4.17e-06 | Time=281.8s
+2026-12-11 17:50:45 |   Stage2 Train    | Total=0.1156 Task=0.0851 (S2=0.0822, Replay=0.1759) EWC=0.0304 (raw=1.2175) | CSS=0.9147 Prec=0.8956 Rec=0.9470
+2026-12-11 17:50:45 |   V1 Retention  [track] | Loss=0.8894 | CSS=0.3243 AUC=0.8211 TSS=0.4811 HSS=0.2186 F1=0.2928 | Prec=0.1874 Rec=0.6689 FPR=0.1878
+2026-12-11 17:50:45 |   V2 Holdout    [track] | Loss=1.5126 | CSS=0.1173 AUC=0.6092 TSS=0.1218 HSS=0.1129 F1=0.6086 | Prec=0.4795 Rec=0.8328 FPR=0.7109
+2026-12-11 17:50:45 |   Combined V1+V2 [primary] | Loss=0.9375 | CSS=0.3811 AUC=0.8325 TSS=0.5180 HSS=0.2804 F1=0.3764 | Prec=0.2535 Rec=0.7304 FPR=0.2124
+2026-12-11 17:50:45 |   Macro Avg V1+V2 [diagnostic] | CSS=0.2208 | V1_RetRatio=0.906
+2026-12-11 17:50:45 |   [SAVED] last_epoch (Best combined_v1v2_css=0.4961@ep2)
+2026-12-11 17:50:45 | =====================================================================================
+2026-12-11 17:50:45 | FINAL CHECKPOINT EVALUATIONS (V1, V2, Combined V1+V2, and Untouched 8-Month Test Set)
+2026-12-11 17:52:26 | Checkpoint [best_combined] (Epoch 2) | Macro Avg V1+V2 CSS=0.2585:
+2026-12-11 17:52:26 |   V1 Holdout      | Loss=0.2575 | CSS=0.4066 AUC=0.8722 TSS=0.4769 HSS=0.3466 F1=0.3977 | Prec=0.3091 Rec=0.5577 FPR=0.0807
+2026-12-11 17:52:26 |   V2 Holdout      | Loss=0.7658 | CSS=0.1105 AUC=0.6369 TSS=0.1161 HSS=0.1050 F1=0.6294 | Prec=0.4729 Rec=0.9406 FPR=0.8244
+2026-12-11 17:52:26 |   Combined V1+V2  | Loss=0.2965 | CSS=0.4961 AUC=0.8867 TSS=0.5856 HSS=0.4202 F1=0.4882 | Prec=0.3744 Rec=0.7014 FPR=0.1158
+2026-12-11 17:52:26 |   Test (8m)       | Loss=0.8562 | CSS=0.1089 AUC=0.6285 TSS=0.1244 HSS=0.0953 F1=0.4920 | Prec=0.3600 Rec=0.7768 FPR=0.6524
+2026-12-11 17:54:12 | Checkpoint [last_epoch] (Epoch 10) | Macro Avg V1+V2 CSS=0.2208:
+2026-12-11 17:54:12 |   V1 Holdout      | Loss=0.8894 | CSS=0.3243 AUC=0.8211 TSS=0.4811 HSS=0.2186 F1=0.2928 | Prec=0.1874 Rec=0.6689 FPR=0.1878
+2026-12-11 17:54:12 |   V2 Holdout      | Loss=1.5126 | CSS=0.1173 AUC=0.6092 TSS=0.1218 HSS=0.1129 F1=0.6086 | Prec=0.4795 Rec=0.8328 FPR=0.7109
+2026-12-11 17:54:12 |   Combined V1+V2  | Loss=0.9375 | CSS=0.3811 AUC=0.8325 TSS=0.5180 HSS=0.2804 F1=0.3764 | Prec=0.2535 Rec=0.7304 FPR=0.2124
+2026-12-11 17:54:12 |   Test (8m)       | Loss=2.6742 | CSS=0.0836 AUC=0.5934 TSS=0.0988 HSS=0.0708 F1=0.4967 | Prec=0.3477 Rec=0.8693 FPR=0.7705
