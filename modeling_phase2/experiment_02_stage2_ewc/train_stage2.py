@@ -61,6 +61,7 @@ def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--anchor", type=Path, default=DEFAULT_ANCHOR)
     parser.add_argument("--train-csv", type=Path, default=None, help="Optional override for Stage 2 training CSV.")
+    parser.add_argument("--holdout-csv", type=Path, default=None, help="Optional override for the V2 holdout CSV.")
     parser.add_argument("--replay-csv", type=Path, default=None, help="Optional Stage 1 replay buffer CSV.")
     parser.add_argument("--replay-batch-size", type=int, default=None, help="Replay samples per batch when --replay-csv is set.")
     parser.add_argument("--replay-loss-weight", type=float, default=None, help="Relative per-example replay loss weight.")
@@ -151,6 +152,7 @@ def resolve_config(base_config, anchor, args):
     if cfg["ewc_lambda"] < 0:
         raise ValueError("ewc_lambda must be non-negative.")
     cfg["train_csv"] = str(args.train_csv if args.train_csv is not None else STAGE2_TRAIN_CSV)
+    cfg["holdout_csv"] = str(args.holdout_csv if args.holdout_csv is not None else STAGE2_HOLDOUT_CSV)
     cfg["evaluate_test"] = not args.skip_test
     return cfg
 
@@ -387,7 +389,15 @@ def main():
     mean, std = tuple(cfg["mean"]), tuple(cfg["std"])
     train_csv = prepare_train_csv(Path(cfg["train_csv"]), run_dir, cfg["train_min_year"], logger)
 
-    loaders = build_stage2_loaders(train_csv, STAGE2_HOLDOUT_CSV, IMAGE_DIR, cfg, mean, std)
+    holdout_csv = Path(cfg["holdout_csv"])
+    with train_csv.open(newline="", encoding="utf-8") as file:
+        train_paths = {row["label"] for row in csv.DictReader(file)}
+    with holdout_csv.open(newline="", encoding="utf-8") as file:
+        holdout_paths = {row["label"] for row in csv.DictReader(file)}
+    if train_paths & holdout_paths:
+        raise ValueError("Stage 2 training and V2 holdout CSVs contain overlapping images.")
+
+    loaders = build_stage2_loaders(train_csv, holdout_csv, IMAGE_DIR, cfg, mean, std)
     replay_loader = loaders["replay"]
     if replay_loader is not None:
         logger.info(
@@ -464,6 +474,7 @@ def main():
     logger.info("=" * 85)
     logger.info(f"Phase 2 Stage 2 EWC | Run Dir: {run_dir}")
     logger.info(f"Anchor: {args.anchor}")
+    logger.info(f"Stage 2 train CSV: {train_csv} | V2 holdout CSV: {holdout_csv}")
     logger.info(f"Device: {device} | Seed: {cfg['random_seed']} | EWC lambda={cfg['ewc_lambda']:g} | Adapt BN={cfg['adapt_batchnorm_running_stats']}")
     logger.info(f"Optimizer: adamw | Backbone LR={cfg['backbone_learning_rate']} | Classifier LR={cfg['classifier_learning_rate']} | WD={cfg['weight_decay']}")
     expanded = loaders.get("_fl_expanded_dataset")
