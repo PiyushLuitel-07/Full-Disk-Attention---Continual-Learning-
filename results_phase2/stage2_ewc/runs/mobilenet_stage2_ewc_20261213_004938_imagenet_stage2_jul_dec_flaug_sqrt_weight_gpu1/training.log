@@ -1,0 +1,9 @@
+2026-12-13 00:49:39 | =====================================================================================
+2026-12-13 00:49:39 | Phase 2 Stage 2 EWC | Run Dir: /home/piyushluitel/Full-Disk-Attention---Continual-Learning-/results_phase2/stage2_ewc/runs/mobilenet_stage2_ewc_20261213_004938_imagenet_stage2_jul_dec_flaug_sqrt_weight_gpu1
+2026-12-13 00:49:39 | Anchor: results_phase2/stage2_ewc/anchors/imagenet_stage2_only_bn_preserved.pt
+2026-12-13 00:49:39 | Stage 2 train CSV: data_labeling/data_labels/stage2_jul_dec2023_probe/Stage2_train.csv | V2 holdout CSV: data_labeling/data_labels/stage2_jul_dec2023_probe/Stage2_holdout.csv
+2026-12-13 00:49:39 | Device: cuda:0 | Seed: 42 | EWC lambda=0 | Adapt BN=True
+2026-12-13 00:49:39 | Optimizer: adamw | Backbone LR=7.944254543832949e-06 | Classifier LR=1.3896074884381348e-05 | WD=0.1965771535821511
+2026-12-13 00:49:39 | Data: Stage2_train=39,906 (FL=14,877, NF=25,029) [FL expanded 3x from 4,959 originals] | V1=32,225 | V2=4,329 | Test=5,557
+2026-12-13 00:49:39 | Loss: sqrt_inverse_weighted_cross_entropy (NF=1.00, FL=1.2971) | Epochs=10 | Selection/Scheduler=combined_v1v2_css
+2026-12-13 00:49:39 | =====================================================================================
