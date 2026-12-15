@@ -14,7 +14,16 @@ prepare() {
   checkpoint="$RUNS/$run/stage2_best_combined.pt"
   [[ -f "$checkpoint" ]] || { echo "Missing: $checkpoint" >&2; exit 1; }
   if [[ -f "$OUT/$output" ]]; then
-    echo "Already exists: $OUT/$output"
+    CUDA_VISIBLE_DEVICES="$GPU" .venv/bin/python -c '
+import hashlib, json, pathlib, sys
+checkpoint, output, train = map(pathlib.Path, sys.argv[1:])
+metadata = json.loads(output.with_suffix(".metadata.json").read_text())
+digest = hashlib.sha256(checkpoint.read_bytes()).hexdigest()
+assert metadata["source_stage2_checkpoint_sha256"] == digest, "Existing Fisher anchor uses a different Stage 2 checkpoint"
+assert pathlib.Path(metadata["data_csv"]).resolve() == train.resolve(), "Existing Fisher anchor uses a different Stage 2 training CSV"
+assert metadata["source_selected_epoch"] > 0, "Invalid source epoch"
+print("Verified existing Fisher anchor:", output)
+' "$checkpoint" "$OUT/$output" "$TRAIN"
     return
   fi
   CUDA_VISIBLE_DEVICES="$GPU" .venv/bin/python \
