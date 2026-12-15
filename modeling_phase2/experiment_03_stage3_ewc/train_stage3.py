@@ -416,7 +416,7 @@ def main():
         for name, value in metrics.items(): row.update({f"{name}_{k}": v for k, v in value.items()})
         rows.append(row); write_csv(run_dir / "epoch_metrics.csv", rows)
         if run is not None:
-            payload = {"epoch": epoch, "macro_holdout/css": macro, **{f"online/{k}": v for k, v in online.items()}}
+            payload = {"epoch": epoch, "best_combined/css": best_css, "macro_holdout/css": macro, **{f"online/{k}": v for k, v in online.items()}}
             for name, value in metrics.items(): payload.update({f"{name}/{k}": v for k, v in value.items()})
             run.log(payload)
     final_rows = []

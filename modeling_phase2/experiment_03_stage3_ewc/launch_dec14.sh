@@ -21,14 +21,14 @@ case "$MODE" in
     SOURCE=20261213_092516_lam0
     CL_MODE=replay_fl; L1=0; L2=0; REPLAY=2; FISHER=0 ;;
   replay_balanced)
-    SOURCE=20261213_155447_lam0
+    SOURCE=20261213_101922_lam0
     CL_MODE=replay_balanced; L1=0; L2=0; REPLAY=4; FISHER=0 ;;
   combo_fl)
-    SOURCE=20261214_085810_lam5
-    CL_MODE=ewc_replay_fl; L1=5; L2=0.25; REPLAY=2; FISHER=1 ;;
+    SOURCE=20261214_144640_lam25
+    CL_MODE=ewc_replay_fl; L1=25; L2=0.25; REPLAY=2; FISHER=1 ;;
   combo_balanced)
-    SOURCE=20261213_235155_lam0.25
-    CL_MODE=ewc_replay_balanced; L1=0.25; L2=0.25; REPLAY=4; FISHER=1 ;;
+    SOURCE=20261214_123725_lam10
+    CL_MODE=ewc_replay_balanced; L1=10; L2=0.25; REPLAY=4; FISHER=1 ;;
   *) echo "Unknown mode: $MODE" >&2; exit 2 ;;
 esac
 

@@ -1,0 +1,27 @@
+name: noaa_stage3_dec14_replay_only
+program: modeling_phase2/experiment_03_stage3_ewc/train_stage3.py
+method: grid
+metric: {name: best_combined/css, goal: maximize}
+parameters:
+  replay_per_stage: {values: [1, 2, 4, 8]}
+command:
+  - ${env}
+  - ${interpreter}
+  - ${program}
+  - --anchor=results_phase2/stage2_ewc/runs/mobilenet_stage2_ewc_20261213_092516_lam0/stage2_best_combined.pt
+  - --cl-mode=replay_fl
+  - --backbone-lr=5e-6
+  - --classifier-lr=1.3896074884381348e-5
+  - --weight-decay=0.1965771535821511
+  - --loss=sqrt_inverse_weighted_cross_entropy
+  - --nf-weight=1.2639152353607783
+  - --fl-weight=1.0
+  - --batch-size=64
+  - --epochs=10
+  - --scheduler-patience=1
+  - --scheduler-factor=0.3
+  - --seed=42
+  - --adapt-bn
+  - --evaluate-test
+  - --run-name=dec14_stage3_replay_sweep
+  - ${args}
