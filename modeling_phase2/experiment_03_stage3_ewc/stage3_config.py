@@ -12,14 +12,16 @@ RESULTS_DIR = ROOT / "results_phase2" / "stage3_ewc" / "runs"
 # ``prepare_stage2_fisher.py`` before launching any Stage-3 trial.
 DEFAULT_ANCHOR = ROOT / "results_phase2" / "stage3_ewc" / "anchors" / "stage2_dec9_best_combined_ep1_ewc_ready.pt"
 STAGE1_HOLDOUT_CSV = LABELS_DIR / "Stage1_holdout.csv"
-STAGE2_HOLDOUT_CSV = LABELS_DIR / "Stage2_holdout.csv"
-STAGE3_TRAIN_CSV = LABELS_DIR / "Stage3_train.csv"
+REVISED_DIR = ROOT / "data_labeling" / "data_labels" / "stage2_jul_dec2023_probe"
+STAGE2_HOLDOUT_CSV = REVISED_DIR / "Stage2_holdout.csv"
+STAGE3_TRAIN_CSV = REVISED_DIR / "Stage3_train.csv"
 STAGE3_HOLDOUT_CSV = LABELS_DIR / "Stage3_holdout.csv"
 TEST_CSV = LABELS_DIR / "test_2025_2026_8m.csv"
-STAGE1_REPLAY_CSV = LABELS_DIR / "stage1_balanced_replay.csv"
-STAGE2_REPLAY_CSV = LABELS_DIR / "stage2_balanced_replay.csv"
-STAGE1_FL_REPLAY_CSV = LABELS_DIR / "stage1_fl_replay.csv"
-STAGE2_FL_REPLAY_CSV = LABELS_DIR / "stage2_fl_replay.csv"
+REPLAY_DIR = ROOT / "data_labeling" / "data_labels" / "replay_buffers_dec10"
+STAGE1_REPLAY_CSV = REPLAY_DIR / "stage1_balanced_replay.csv"
+STAGE2_REPLAY_CSV = ROOT / "data_labeling/data_labels/replay_buffers_dec14/stage2_balanced_replay.csv"
+STAGE1_FL_REPLAY_CSV = REPLAY_DIR / "stage1_flare_only_replay.csv"
+STAGE2_FL_REPLAY_CSV = ROOT / "data_labeling/data_labels/replay_buffers_dec14/stage2_flare_only_replay.csv"
 
 CONFIG = {
     "experiment": "phase2_stage3_ewc",

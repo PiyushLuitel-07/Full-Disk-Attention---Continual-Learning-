@@ -7,7 +7,6 @@ chronological test is opt-in and must never be used while tuning.
 
 import argparse
 import csv
-import itertools
 import json
 import logging
 import math
@@ -72,6 +71,8 @@ TRIAL_PRESETS = {
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--anchor", type=Path, default=DEFAULT_ANCHOR)
+    parser.add_argument("--stage3-train-csv", type=Path, default=STAGE3_TRAIN_CSV)
+    parser.add_argument("--stage2-holdout-csv", type=Path, default=STAGE2_HOLDOUT_CSV)
     parser.add_argument("--stage1-replay-csv", type=Path, default=STAGE1_REPLAY_CSV)
     parser.add_argument("--stage2-replay-csv", type=Path, default=STAGE2_REPLAY_CSV)
     parser.add_argument("--stage1-replay-batch-size", type=int, default=None)
@@ -110,7 +111,7 @@ def config_from(anchor, args):
     cfg = dict(CONFIG)
     if args.trial_preset:
         args.cl_mode, args.ewc_lambda_stage1, args.ewc_lambda_stage2, args.replay_per_stage = TRIAL_PRESETS[args.trial_preset]
-    source = anchor.get("source_stage2_config", anchor.get("source_stage1_config", {}))
+    source = anchor.get("source_stage2_config", anchor.get("config", anchor.get("source_stage1_config", {})))
     for key in ("model", "classifier_hidden_dim", "dropout", "bn_momentum", "freeze_backbone", "trainable_backbone_blocks", "image_size", "normalization", "loss", "nf_class_weight", "fl_class_weight"):
         if key in source:
             cfg[key] = source[key]
@@ -221,8 +222,11 @@ def train_epoch(model, loaders, criterion, optimizer, anchors, cfg, device):
         for module in model.modules():
             if isinstance(module, _BatchNorm):
                 module.eval()
-    r1_iter = itertools.cycle(loaders["stage1_replay"]) if loaders["stage1_replay"] is not None else None
-    r2_iter = itertools.cycle(loaders["stage2_replay"]) if loaders["stage2_replay"] is not None else None
+    def repeat(data_loader):
+        while True:
+            yield from data_loader
+    r1_iter = repeat(loaders["stage1_replay"]) if loaders["stage1_replay"] is not None else None
+    r2_iter = repeat(loaders["stage2_replay"]) if loaders["stage2_replay"] is not None else None
     sums = {key: 0.0 for key in ("loss", "classification_loss", "ewc_stage1_loss", "ewc_stage2_loss")}
     count, predictions, targets = 0, [], []
     for images, labels in loaders["stage3_train"]:
@@ -315,14 +319,32 @@ def macro_css(metrics):
 
 def main():
     args = parse_args()
-    required = [args.anchor, STAGE3_TRAIN_CSV, STAGE1_HOLDOUT_CSV, STAGE2_HOLDOUT_CSV, STAGE3_HOLDOUT_CSV]
+    required = [args.anchor, args.stage3_train_csv, STAGE1_HOLDOUT_CSV, args.stage2_holdout_csv, STAGE3_HOLDOUT_CSV]
     missing = [str(path) for path in required if not Path(path).is_file()]
     if missing:
         raise FileNotFoundError("Missing required files:\n" + "\n".join(missing))
+    def times(path):
+        with path.open(newline="") as handle:
+            return [datetime.strptime(Path(row["label"]).name[5:24], "%Y.%m.%d_%H.%M.%S")
+                    for row in csv.DictReader(handle)]
+    from datetime import timedelta
+    if min(times(args.stage3_train_csv)) - max(times(args.stage2_holdout_csv)) < timedelta(hours=24):
+        raise ValueError("Stage 3 training must start at least 24 hours after V2 ends.")
     anchor = torch.load(args.anchor, map_location="cpu", weights_only=False)
-    if anchor.get("completed_stage") != 2 or [x["stage"] for x in anchor.get("ewc_history", [])] != [1, 2]:
-        raise ValueError("Anchor must contain ordered Stage 1 and Stage 2 EWC history.")
+    if anchor.get("completed_stage") != 2:
+        raise ValueError("Anchor must be a Stage 2 checkpoint.")
     cfg = config_from(anchor, args)
+    source_config = anchor.get("source_stage2_config", anchor.get("config", {}))
+    if source_config.get("holdout_csv") and Path(source_config["holdout_csv"]).resolve() != args.stage2_holdout_csv.resolve():
+        raise ValueError("Stage 2 checkpoint was selected using a different V2 holdout.")
+    history_stages = [item["stage"] for item in anchor.get("ewc_history", [])]
+    if cfg["ewc_lambda_stage1"] or cfg["ewc_lambda_stage2"]:
+        if history_stages != [1, 2]:
+            raise ValueError("EWC trials require ordered Stage 1 and Stage 2 Fisher anchors.")
+    elif history_stages not in ([1], [1, 2]):
+        raise ValueError("Stage 2 checkpoint must retain its Stage 1 history.")
+    cfg["stage3_train_csv"] = str(args.stage3_train_csv)
+    cfg["stage2_holdout_csv"] = str(args.stage2_holdout_csv)
     if cfg["stage1_replay_batch_size"]:
         replay_required = [Path(cfg["stage1_replay_csv"]), Path(cfg["stage2_replay_csv"])]
         missing = [str(path) for path in replay_required if not path.is_file()]
@@ -341,13 +363,13 @@ def main():
     if any(path is None for path in replay_paths) and any((cfg["stage1_replay_batch_size"], cfg["stage2_replay_batch_size"])):
         raise ValueError("Replay batches require both replay CSV paths.")
     loaders = build_stage3_loaders(
-        cfg, IMAGE_DIR, STAGE3_TRAIN_CSV,
+        cfg, IMAGE_DIR, args.stage3_train_csv,
         Path(cfg["stage1_replay_csv"]) if cfg["stage1_replay_csv"] else None,
         Path(cfg["stage2_replay_csv"]) if cfg["stage2_replay_csv"] else None,
         mean, std,
     )
     v1 = loader(dataset(STAGE1_HOLDOUT_CSV, IMAGE_DIR, mean, std), cfg["batch_size"], cfg["num_workers"])
-    v2 = loader(dataset(STAGE2_HOLDOUT_CSV, IMAGE_DIR, mean, std), cfg["batch_size"], cfg["num_workers"])
+    v2 = loader(dataset(args.stage2_holdout_csv, IMAGE_DIR, mean, std), cfg["batch_size"], cfg["num_workers"])
     v3 = loader(dataset(STAGE3_HOLDOUT_CSV, IMAGE_DIR, mean, std), cfg["batch_size"], cfg["num_workers"])
     combined = loader(ConcatDataset([v1.dataset, v2.dataset, v3.dataset]), cfg["batch_size"], cfg["num_workers"])
     test = loader(dataset(TEST_CSV, IMAGE_DIR, mean, std), cfg["batch_size"], cfg["num_workers"]) if cfg["evaluate_test"] else None
