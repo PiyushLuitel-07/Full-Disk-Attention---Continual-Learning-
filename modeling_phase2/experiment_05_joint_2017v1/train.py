@@ -345,6 +345,14 @@ def main():
         f"recall={validation['recall']:.4f} | FPR={validation['false_positive_rate']:.4f} | "
         f"AUC={validation['roc_auc']:.4f} | AP={validation['average_precision']:.4f}"
     )
+    test = selected_metrics["test"]
+    print(
+        f"Final test | loss={test['loss']:.4f} | CSS={test['css']:.4f} | "
+        f"TSS={test['tss']:.4f} | HSS={test['hss']:.4f} | "
+        f"recall={test['recall']:.4f} | FPR={test['false_positive_rate']:.4f} | "
+        f"precision={test['precision']:.4f} | AUC={test['roc_auc']:.4f} | "
+        f"AP={test['average_precision']:.4f}"
+    )
     print(f"Best checkpoint: {best_path}")
 
 
