@@ -33,6 +33,8 @@ from model import build_model
 def parse_args():
     parser = argparse.ArgumentParser()
     parser.add_argument("--run-name", default=None)
+    parser.add_argument("--epochs", type=int, default=None)
+    parser.add_argument("--scheduler-patience", type=int, default=None)
     return parser.parse_args()
 
 
@@ -152,6 +154,13 @@ def validate_config(config):
 
 def main():
     args = parse_args()
+    config_overrides = {}
+    if args.epochs is not None:
+        config_overrides["epochs"] = args.epochs
+    if args.scheduler_patience is not None:
+        config_overrides["scheduler_patience"] = args.scheduler_patience
+    if config_overrides.get("epochs", 1) < 1 or config_overrides.get("scheduler_patience", 0) < 0:
+        raise ValueError("epochs must be positive and scheduler patience nonnegative")
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     run_dir = RESULTS_DIR / f"mobilenet_joint_{timestamp}"
     run_dir.mkdir(parents=True, exist_ok=False)
@@ -161,7 +170,7 @@ def main():
         project=WANDB_PROJECT,
         name=args.run_name,
         tags=WANDB_TAGS,
-        config=CONFIG,
+        config={**CONFIG, **config_overrides},
         dir=str(run_dir),
         job_type="joint-training-sweep-trial",
     )
