@@ -23,6 +23,7 @@ CONFIG = {
     "classifier_learning_rate": 3e-5,
     "weight_decay": 0.1965771535821511,
     "nf_class_weight": 1.0, "fl_class_weight": 1.0,
+    "flare_weight_mode": "none",
     "loss": "ordinary_cross_entropy",
     "optimizer": "adamw", "scheduler": "reduce_on_plateau",
     "scheduler_patience": 3, "scheduler_factor": 0.3,

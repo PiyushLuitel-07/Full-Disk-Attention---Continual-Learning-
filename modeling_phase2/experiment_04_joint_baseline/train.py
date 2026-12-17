@@ -36,6 +36,8 @@ def parse_args():
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--scheduler-patience", type=int, default=None)
     parser.add_argument("--input-channels", type=int, choices=(1, 3), default=None)
+    parser.add_argument("--augmentation", choices=("none", "flare_hflip_rot5_copies"), default=None)
+    parser.add_argument("--flare-weight-mode", choices=("none", "sqrt_inverse"), default=None)
     return parser.parse_args()
 
 
@@ -147,8 +149,14 @@ def validate_config(config):
         raise ValueError("learning rates and multiplier must be positive")
     if config["weight_decay"] < 0 or config["nf_class_weight"] <= 0:
         raise ValueError("weight decay must be nonnegative and NF weight positive")
-    if config["loss"] != "ordinary_cross_entropy" or config["nf_class_weight"] != 1.0 or config["fl_class_weight"] != 1.0:
-        raise ValueError("This joint ablation uses unweighted cross-entropy (NF=FL=1)")
+    if config["flare_weight_mode"] not in {"none", "sqrt_inverse"}:
+        raise ValueError("Unsupported flare weight mode")
+    if config["nf_class_weight"] != 1.0:
+        raise ValueError("This comparison keeps NF weight at 1")
+    if config["flare_weight_mode"] == "none" and (
+        config["loss"] != "ordinary_cross_entropy" or config["fl_class_weight"] != 1.0
+    ):
+        raise ValueError("Unweighted mode requires ordinary cross-entropy with FL weight 1")
     if config["augmentation"] not in {"none", "flare_hflip_rot5_copies"}:
         raise ValueError("Unsupported augmentation")
     if config["normalization"] not in {"imagenet", "shared_grayscale"}:
@@ -172,6 +180,10 @@ def main():
         config_overrides["scheduler_patience"] = args.scheduler_patience
     if args.input_channels is not None:
         config_overrides["input_channels"] = args.input_channels
+    if args.augmentation is not None:
+        config_overrides["augmentation"] = args.augmentation
+    if args.flare_weight_mode is not None:
+        config_overrides["flare_weight_mode"] = args.flare_weight_mode
     if config_overrides.get("epochs", 1) < 1 or config_overrides.get("scheduler_patience", 0) < 0:
         raise ValueError("epochs must be positive and scheduler patience nonnegative")
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
@@ -220,6 +232,11 @@ def main():
     original_nf, original_fl = int(original_counts[0]), int(original_counts[1])
     if fl_count == 0:
         raise ValueError("Joint training data has no flare examples")
+    if config["flare_weight_mode"] == "sqrt_inverse":
+        if config["augmentation"] != "none":
+            raise ValueError("The weighted comparison arm must have no augmentation")
+        config["fl_class_weight"] = (nf_count / fl_count) ** 0.5
+        config["loss"] = "sqrt_inverse_weighted_cross_entropy"
     config.update({
         "original_joint_nf_samples": original_nf,
         "original_joint_fl_samples": original_fl,
@@ -238,7 +255,7 @@ def main():
             "classifier_learning_rate", "joint_nf_samples", "joint_fl_samples",
             "original_joint_nf_samples", "original_joint_fl_samples",
             "joint_samples", "exact_inverse_fl_weight", "sqrt_inverse_fl_weight",
-            "fl_class_weight",
+            "fl_class_weight", "loss", "flare_weight_mode",
             "validation_role", "test_used",
         )
     }, allow_val_change=True)
@@ -255,7 +272,10 @@ def main():
         dropout=config["dropout"],
         bn_momentum=config["bn_momentum"],
     ).to(device)
-    criterion = nn.CrossEntropyLoss()
+    criterion = nn.CrossEntropyLoss(weight=torch.tensor(
+        [config["nf_class_weight"], config["fl_class_weight"]],
+        dtype=torch.float32, device=device,
+    ))
     optimizer, classifier_lr = build_optimizer(model, config)
     scheduler = ReduceLROnPlateau(
         optimizer, mode="max", factor=config["scheduler_factor"],
