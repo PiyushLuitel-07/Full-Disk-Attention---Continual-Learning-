@@ -48,10 +48,14 @@ class MagnetogramDataset(Dataset):
         if variant == "hflip":
             tensor = TF.hflip(tensor)
         elif variant == "rotation":
+            # The stored JPG has a black off-disk background (raw pixel 0).
+            # Rotation runs after normalization, so use that black value in
+            # each channel instead of 0, which would create gray corners.
+            background = [-mean / std for mean, std in zip(self.mean, self.std)]
             tensor = TF.rotate(
                 tensor, random.uniform(-5.0, 5.0),
                 interpolation=InterpolationMode.BILINEAR,
-                fill=[0.0] * self.input_channels,
+                fill=background,
             )
         return tensor, torch.tensor(target, dtype=torch.long)
 
