@@ -1,21 +1,26 @@
 """Data validation and loading for the three-stage joint baseline."""
 
 from pathlib import Path
+import random
 
 import pandas as pd
 import torch
 import torchvision.transforms.functional as TF
+from torchvision.transforms import InterpolationMode
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 
 
 class MagnetogramDataset(Dataset):
-    def __init__(self, csv_file, image_directory, mean=0.5, std=0.5):
+    def __init__(self, csv_file, image_directory, mean=0.5, std=0.5, augmentation="none"):
         rows = pd.read_csv(csv_file)
         self.paths = [Path(image_directory) / value for value in rows["label"]]
         self.targets = rows["goes_class"].astype(int).tolist()
         self.mean = mean if isinstance(mean, tuple) else (float(mean),) * 3
         self.std = std if isinstance(std, tuple) else (float(std),) * 3
+        if augmentation not in {"none", "flare_hflip_rot5"}:
+            raise ValueError(f"Unknown augmentation: {augmentation}")
+        self.augmentation = augmentation
         if any(value <= 0 for value in self.std):
             raise ValueError("Normalization standard deviation must be positive")
 
@@ -26,6 +31,14 @@ class MagnetogramDataset(Dataset):
         with Image.open(self.paths[index]) as image:
             tensor = TF.to_tensor(image.convert("L"))
         tensor = TF.normalize(tensor.repeat(3, 1, 1), self.mean, self.std)
+        if self.augmentation == "flare_hflip_rot5" and self.targets[index] == 1:
+            if random.random() < 0.5:
+                tensor = TF.hflip(tensor)
+            tensor = TF.rotate(
+                tensor, random.uniform(-5.0, 5.0),
+                interpolation=InterpolationMode.BILINEAR,
+                fill=[0.0, 0.0, 0.0],
+            )
         return tensor, torch.tensor(self.targets[index], dtype=torch.long)
 
 

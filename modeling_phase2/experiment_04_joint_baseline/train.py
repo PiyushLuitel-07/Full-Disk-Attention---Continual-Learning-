@@ -146,10 +146,14 @@ def validate_config(config):
         raise ValueError("learning rates and multiplier must be positive")
     if config["weight_decay"] < 0 or config["nf_class_weight"] <= 0:
         raise ValueError("weight decay must be nonnegative and NF weight positive")
-    if config["augmentation"] != "none":
-        raise ValueError("Experiment 19 baseline does not use augmentation")
-    if config["normalization"] != "imagenet":
-        raise ValueError("This baseline uses Stage 1 ImageNet normalization")
+    if config["augmentation"] not in {"none", "flare_hflip_rot5"}:
+        raise ValueError("Unsupported augmentation")
+    if config["normalization"] not in {"imagenet", "shared_grayscale"}:
+        raise ValueError("Unsupported normalization")
+    if config["augmentation"] == "flare_hflip_rot5" and config["normalization"] != "shared_grayscale":
+        raise ValueError("Neutral rotation fill requires shared grayscale normalization")
+    if config["grayscale_std"] <= 0:
+        raise ValueError("Grayscale normalization std must be positive")
 
 
 def main():
@@ -182,10 +186,14 @@ def main():
     # The pooled CSV intentionally repeats the three holdouts; check each
     # partition independently against training and the final test instead.
     frames = validate_csv_splits(JOINT_TRAIN_CSV, HOLDOUT_CSVS, TEST_CSV)
-    norm = {"mean": (0.485, 0.456, 0.406), "std": (0.229, 0.224, 0.225)}
+    norm = (
+        {"mean": (0.485, 0.456, 0.406), "std": (0.229, 0.224, 0.225)}
+        if config["normalization"] == "imagenet" else
+        {"mean": config["grayscale_mean"], "std": config["grayscale_std"]}
+    )
     train_loader = build_loader(
         JOINT_TRAIN_CSV, IMAGE_DIR, config["batch_size"], config["num_workers"],
-        shuffle=True, **norm,
+        shuffle=True, augmentation=config["augmentation"], **norm,
     )
     train_eval_loader = build_loader(
         JOINT_TRAIN_CSV, IMAGE_DIR, config["batch_size"], config["num_workers"], **norm,
@@ -259,7 +267,7 @@ def main():
     print(f"Joint train: NF={nf_count:,} | FL={fl_count:,} | total={nf_count + fl_count:,}")
     print(f"Concatenated V1+V2+V3 holdout: {sum(len(frames[k]) for k in HOLDOUT_CSVS):,}")
     print(f"Loss weights: NF={config['nf_class_weight']:.4f} | FL={config['fl_class_weight']:.6f}")
-    print("No augmentation | ImageNet normalization")
+    print(f"Augmentation={config['augmentation']} (flare training images only) | Normalization={config['normalization']} | pretrained BN stats preserved={config['preserve_pretrained_bn_stats']}")
     print(f"ReduceLROnPlateau: patience={config['scheduler_patience']} | factor={config['scheduler_factor']} | backbone LR={config['backbone_learning_rate']:.2e} | classifier LR={classifier_lr:.2e}")
     print("Checkpoint selection: maximum pooled V1+V2+V3 CSS")
     print("Test is evaluated only after checkpoint selection.")
@@ -308,6 +316,7 @@ def main():
             f"  Pooled V1+V2+V3 | CSS={pooled['css']:.4f} | TSS={pooled['tss']:.4f} | "
             f"HSS={pooled['hss']:.4f} | recall={pooled['recall']:.4f} | "
             f"FPR={pooled['false_positive_rate']:.4f} | AUC={pooled['roc_auc']:.4f} | "
+            f"AP={pooled['average_precision']:.4f} | "
             f"best CSS={best_css:.4f} at epoch {best_epoch} | time={elapsed:.1f}s"
         )
 

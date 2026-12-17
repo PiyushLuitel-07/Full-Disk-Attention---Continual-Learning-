@@ -27,7 +27,9 @@ CONFIG = {
     "scheduler_patience": 3, "scheduler_factor": 0.3,
     "min_backbone_learning_rate": 1e-8,
     "min_classifier_learning_rate": 1e-7,
-    "normalization": "imagenet", "augmentation": "none",
+    "normalization": "shared_grayscale", "augmentation": "flare_hflip_rot5",
+    "grayscale_mean": 0.5, "grayscale_std": 0.5,
+    "preserve_pretrained_bn_stats": True,
     "num_workers": 8, "random_seed": 42,
     "checkpoint_selection": "maximum_pooled_v1_v2_v3_css",
 }

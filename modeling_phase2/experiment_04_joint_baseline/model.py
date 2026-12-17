@@ -20,7 +20,6 @@ def build_model(
         for module in model.modules():
             if isinstance(module, nn.BatchNorm2d):
                 module.momentum = float(bn_momentum)
-                module.reset_running_stats()
 
     if freeze_backbone:
         frozen_blocks = len(model.features) - trainable_backbone_blocks
