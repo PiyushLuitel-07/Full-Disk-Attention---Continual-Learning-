@@ -35,6 +35,7 @@ def parse_args():
     parser.add_argument("--run-name", default=None)
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--scheduler-patience", type=int, default=None)
+    parser.add_argument("--input-channels", type=int, choices=(1, 3), default=None)
     return parser.parse_args()
 
 
@@ -156,6 +157,10 @@ def validate_config(config):
         raise ValueError("Neutral rotation fill requires shared grayscale normalization")
     if config["grayscale_std"] <= 0:
         raise ValueError("Grayscale normalization std must be positive")
+    if config["input_channels"] not in (1, 3):
+        raise ValueError("input_channels must be 1 or 3")
+    if config["input_channels"] == 1 and config["normalization"] != "shared_grayscale":
+        raise ValueError("One-channel input requires shared grayscale normalization")
 
 
 def main():
@@ -165,6 +170,8 @@ def main():
         config_overrides["epochs"] = args.epochs
     if args.scheduler_patience is not None:
         config_overrides["scheduler_patience"] = args.scheduler_patience
+    if args.input_channels is not None:
+        config_overrides["input_channels"] = args.input_channels
     if config_overrides.get("epochs", 1) < 1 or config_overrides.get("scheduler_patience", 0) < 0:
         raise ValueError("epochs must be positive and scheduler patience nonnegative")
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
@@ -195,13 +202,16 @@ def main():
     )
     train_loader = build_loader(
         JOINT_TRAIN_CSV, IMAGE_DIR, config["batch_size"], config["num_workers"],
-        shuffle=True, augmentation=config["augmentation"], **norm,
+        shuffle=True, augmentation=config["augmentation"],
+        input_channels=config["input_channels"], **norm,
     )
     train_eval_loader = build_loader(
-        JOINT_TRAIN_CSV, IMAGE_DIR, config["batch_size"], config["num_workers"], **norm,
+        JOINT_TRAIN_CSV, IMAGE_DIR, config["batch_size"], config["num_workers"],
+        input_channels=config["input_channels"], **norm,
     )
     holdout_loader = build_loader(
-        VALIDATION_CSV, IMAGE_DIR, config["batch_size"], config["num_workers"], **norm,
+        VALIDATION_CSV, IMAGE_DIR, config["batch_size"], config["num_workers"],
+        input_channels=config["input_channels"], **norm,
     )
 
     counts = class_counts(train_loader)
@@ -236,9 +246,11 @@ def main():
         json.dump(config, file, indent=2, sort_keys=True)
         file.write("\n")
 
-    test_loader = build_loader(TEST_CSV, IMAGE_DIR, config["batch_size"], config["num_workers"], **norm)
+    test_loader = build_loader(TEST_CSV, IMAGE_DIR, config["batch_size"], config["num_workers"],
+                               input_channels=config["input_channels"], **norm)
     model = build_model(
         pretrained=config["pretrained"],
+        input_channels=config["input_channels"],
         hidden_dim=config["classifier_hidden_dim"],
         dropout=config["dropout"],
         bn_momentum=config["bn_momentum"],
@@ -270,7 +282,7 @@ def main():
     print(f"Effective per epoch: NF={nf_count:,} | FL={fl_count:,} | total={nf_count + fl_count:,}")
     print(f"Concatenated V1+V2+V3 holdout: {sum(len(frames[k]) for k in HOLDOUT_CSVS):,}")
     print(f"Loss weights: NF={config['nf_class_weight']:.4f} | FL={config['fl_class_weight']:.6f}")
-    print(f"Augmentation={config['augmentation']} (flare training images only) | Normalization={config['normalization']} | pretrained BN stats preserved={config['preserve_pretrained_bn_stats']}")
+    print(f"Input channels={config['input_channels']} | Augmentation={config['augmentation']} (flare training images only) | Normalization={config['normalization']} | pretrained BN stats preserved={config['preserve_pretrained_bn_stats']}")
     print(f"ReduceLROnPlateau: patience={config['scheduler_patience']} | factor={config['scheduler_factor']} | backbone LR={config['backbone_learning_rate']:.2e} | classifier LR={classifier_lr:.2e}")
     print("Checkpoint selection: maximum pooled V1+V2+V3 CSS")
     print("Test is evaluated only after checkpoint selection.")

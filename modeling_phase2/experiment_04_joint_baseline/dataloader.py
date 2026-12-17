@@ -12,12 +12,17 @@ from torch.utils.data import DataLoader, Dataset
 
 
 class MagnetogramDataset(Dataset):
-    def __init__(self, csv_file, image_directory, mean=0.5, std=0.5, augmentation="none"):
+    def __init__(self, csv_file, image_directory, mean=0.5, std=0.5, augmentation="none", input_channels=3):
         rows = pd.read_csv(csv_file)
         original_paths = [Path(image_directory) / value for value in rows["label"]]
         original_targets = rows["goes_class"].astype(int).tolist()
-        self.mean = mean if isinstance(mean, tuple) else (float(mean),) * 3
-        self.std = std if isinstance(std, tuple) else (float(std),) * 3
+        if input_channels not in (1, 3):
+            raise ValueError("input_channels must be 1 or 3")
+        self.input_channels = input_channels
+        self.mean = mean if isinstance(mean, tuple) else (float(mean),) * input_channels
+        self.std = std if isinstance(std, tuple) else (float(std),) * input_channels
+        if len(self.mean) != input_channels or len(self.std) != input_channels:
+            raise ValueError("Normalization must specify one value per input channel")
         if augmentation not in {"none", "flare_hflip_rot5_copies"}:
             raise ValueError(f"Unknown augmentation: {augmentation}")
         self.augmentation = augmentation
@@ -37,14 +42,16 @@ class MagnetogramDataset(Dataset):
         path, target, variant = self.entries[index]
         with Image.open(path) as image:
             tensor = TF.to_tensor(image.convert("L"))
-        tensor = TF.normalize(tensor.repeat(3, 1, 1), self.mean, self.std)
+        if self.input_channels == 3:
+            tensor = tensor.repeat(3, 1, 1)
+        tensor = TF.normalize(tensor, self.mean, self.std)
         if variant == "hflip":
             tensor = TF.hflip(tensor)
         elif variant == "rotation":
             tensor = TF.rotate(
                 tensor, random.uniform(-5.0, 5.0),
                 interpolation=InterpolationMode.BILINEAR,
-                fill=[0.0, 0.0, 0.0],
+                fill=[0.0] * self.input_channels,
             )
         return tensor, torch.tensor(target, dtype=torch.long)
 

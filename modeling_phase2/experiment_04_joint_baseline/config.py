@@ -16,6 +16,7 @@ TEST_CSV = LABEL_DIR / "test.csv"
 
 CONFIG = {
     "model": "mobilenet_v3_large", "pretrained": True,
+    "input_channels": 3,
     "classifier_hidden_dim": 1280, "dropout": 0.22390435199863215,
     "bn_momentum": 0.1, "batch_size": 64, "epochs": 35,
     "backbone_learning_rate": 5e-6,
