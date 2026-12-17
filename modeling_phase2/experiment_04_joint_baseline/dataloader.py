@@ -14,32 +14,39 @@ from torch.utils.data import DataLoader, Dataset
 class MagnetogramDataset(Dataset):
     def __init__(self, csv_file, image_directory, mean=0.5, std=0.5, augmentation="none"):
         rows = pd.read_csv(csv_file)
-        self.paths = [Path(image_directory) / value for value in rows["label"]]
-        self.targets = rows["goes_class"].astype(int).tolist()
+        original_paths = [Path(image_directory) / value for value in rows["label"]]
+        original_targets = rows["goes_class"].astype(int).tolist()
         self.mean = mean if isinstance(mean, tuple) else (float(mean),) * 3
         self.std = std if isinstance(std, tuple) else (float(std),) * 3
-        if augmentation not in {"none", "flare_hflip_rot5"}:
+        if augmentation not in {"none", "flare_hflip_rot5_copies"}:
             raise ValueError(f"Unknown augmentation: {augmentation}")
         self.augmentation = augmentation
+        self.entries = [(path, target, "original") for path, target in zip(original_paths, original_targets)]
+        if augmentation == "flare_hflip_rot5_copies":
+            for path, target in zip(original_paths, original_targets):
+                if target == 1:
+                    self.entries.extend(((path, target, "hflip"), (path, target, "rotation")))
+        self.targets = [target for _, target, _ in self.entries]
         if any(value <= 0 for value in self.std):
             raise ValueError("Normalization standard deviation must be positive")
 
     def __len__(self):
-        return len(self.paths)
+        return len(self.entries)
 
     def __getitem__(self, index):
-        with Image.open(self.paths[index]) as image:
+        path, target, variant = self.entries[index]
+        with Image.open(path) as image:
             tensor = TF.to_tensor(image.convert("L"))
         tensor = TF.normalize(tensor.repeat(3, 1, 1), self.mean, self.std)
-        if self.augmentation == "flare_hflip_rot5" and self.targets[index] == 1:
-            if random.random() < 0.5:
-                tensor = TF.hflip(tensor)
+        if variant == "hflip":
+            tensor = TF.hflip(tensor)
+        elif variant == "rotation":
             tensor = TF.rotate(
                 tensor, random.uniform(-5.0, 5.0),
                 interpolation=InterpolationMode.BILINEAR,
                 fill=[0.0, 0.0, 0.0],
             )
-        return tensor, torch.tensor(self.targets[index], dtype=torch.long)
+        return tensor, torch.tensor(target, dtype=torch.long)
 
 
 def build_loader(csv_file, image_directory, batch_size, workers, shuffle=False, **norm):

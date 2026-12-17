@@ -146,11 +146,11 @@ def validate_config(config):
         raise ValueError("learning rates and multiplier must be positive")
     if config["weight_decay"] < 0 or config["nf_class_weight"] <= 0:
         raise ValueError("weight decay must be nonnegative and NF weight positive")
-    if config["augmentation"] not in {"none", "flare_hflip_rot5"}:
+    if config["augmentation"] not in {"none", "flare_hflip_rot5_copies"}:
         raise ValueError("Unsupported augmentation")
     if config["normalization"] not in {"imagenet", "shared_grayscale"}:
         raise ValueError("Unsupported normalization")
-    if config["augmentation"] == "flare_hflip_rot5" and config["normalization"] != "shared_grayscale":
+    if config["augmentation"] == "flare_hflip_rot5_copies" and config["normalization"] != "shared_grayscale":
         raise ValueError("Neutral rotation fill requires shared grayscale normalization")
     if config["grayscale_std"] <= 0:
         raise ValueError("Grayscale normalization std must be positive")
@@ -204,10 +204,14 @@ def main():
 
     counts = class_counts(train_loader)
     nf_count, fl_count = int(counts[0]), int(counts[1])
+    original_counts = class_counts(train_eval_loader)
+    original_nf, original_fl = int(original_counts[0]), int(original_counts[1])
     if fl_count == 0:
         raise ValueError("Joint training data has no flare examples")
     config["fl_class_weight"] = (nf_count / fl_count) ** 0.5
     config.update({
+        "original_joint_nf_samples": original_nf,
+        "original_joint_fl_samples": original_fl,
         "joint_nf_samples": nf_count,
         "joint_fl_samples": fl_count,
         "joint_samples": nf_count + fl_count,
@@ -221,6 +225,7 @@ def main():
         key: config[key]
         for key in (
             "classifier_learning_rate", "joint_nf_samples", "joint_fl_samples",
+            "original_joint_nf_samples", "original_joint_fl_samples",
             "joint_samples", "exact_inverse_fl_weight", "sqrt_inverse_fl_weight",
             "fl_class_weight",
             "validation_role", "test_used",
@@ -264,7 +269,8 @@ def main():
 
     print(f"Device: {device}")
     print(f"Results: {run_dir}")
-    print(f"Joint train: NF={nf_count:,} | FL={fl_count:,} | total={nf_count + fl_count:,}")
+    print(f"Joint originals: NF={original_nf:,} | FL={original_fl:,} | total={original_nf + original_fl:,}")
+    print(f"Effective per epoch: NF={nf_count:,} | FL={fl_count:,} | total={nf_count + fl_count:,}")
     print(f"Concatenated V1+V2+V3 holdout: {sum(len(frames[k]) for k in HOLDOUT_CSVS):,}")
     print(f"Loss weights: NF={config['nf_class_weight']:.4f} | FL={config['fl_class_weight']:.6f}")
     print(f"Augmentation={config['augmentation']} (flare training images only) | Normalization={config['normalization']} | pretrained BN stats preserved={config['preserve_pretrained_bn_stats']}")
