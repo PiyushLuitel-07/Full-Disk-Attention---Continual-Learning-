@@ -146,6 +146,8 @@ def validate_config(config):
         raise ValueError("learning rates and multiplier must be positive")
     if config["weight_decay"] < 0 or config["nf_class_weight"] <= 0:
         raise ValueError("weight decay must be nonnegative and NF weight positive")
+    if config["loss"] != "ordinary_cross_entropy" or config["nf_class_weight"] != 1.0 or config["fl_class_weight"] != 1.0:
+        raise ValueError("This joint ablation uses unweighted cross-entropy (NF=FL=1)")
     if config["augmentation"] not in {"none", "flare_hflip_rot5_copies"}:
         raise ValueError("Unsupported augmentation")
     if config["normalization"] not in {"imagenet", "shared_grayscale"}:
@@ -208,7 +210,6 @@ def main():
     original_nf, original_fl = int(original_counts[0]), int(original_counts[1])
     if fl_count == 0:
         raise ValueError("Joint training data has no flare examples")
-    config["fl_class_weight"] = (nf_count / fl_count) ** 0.5
     config.update({
         "original_joint_nf_samples": original_nf,
         "original_joint_fl_samples": original_fl,
@@ -242,11 +243,7 @@ def main():
         dropout=config["dropout"],
         bn_momentum=config["bn_momentum"],
     ).to(device)
-    criterion = nn.CrossEntropyLoss(
-        weight=torch.tensor(
-            [config["nf_class_weight"], config["fl_class_weight"]], device=device
-        )
-    )
+    criterion = nn.CrossEntropyLoss()
     optimizer, classifier_lr = build_optimizer(model, config)
     scheduler = ReduceLROnPlateau(
         optimizer, mode="max", factor=config["scheduler_factor"],
