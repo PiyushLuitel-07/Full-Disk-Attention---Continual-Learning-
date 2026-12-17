@@ -1,0 +1,66 @@
+% Wide figure for a two-column ICML paper. Counts are original hourly images;
+% pooled validation sets reuse the listed holdouts rather than adding images.
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  stage/.style={draw=black!60, rounded corners=4pt, fill=blue!3,
+                minimum width=16.4cm, minimum height=2.15cm},
+  block/.style={draw=black!55, rounded corners=3pt, fill=white,
+                minimum width=4.9cm, minimum height=1.62cm,
+                text width=4.65cm, align=left, inner sep=6pt, font=\scriptsize},
+  pool/.style={block,fill=orange!9},
+  final/.style={block,fill=green!9,minimum width=11.0cm,text width=10.7cm},
+  flow/.style={-{Latex[length=3mm]},thick,draw=black!65}
+]
+\node[stage] (stage1) at (0,0) {};
+\node[anchor=north west,font=\bfseries\normalsize] at (-8.02,1.00) {Stage 1: initialize from ImageNet; train on first period};
+\node[block] (s1) at (-5.35,-0.22) {\textbf{Train S1} \quad 2010-12-06 07:00--2015-02-28 23:00\\
+  31,061 images: FL 7,000; NF 24,061\\
+  FL 22.54\%; FL:NF = 1:3.44};
+\node[block] (v1) at (0,-0.22) {\textbf{Holdout V1} \quad 2015-03-01 23:00--2018-12-31 23:00\\
+  32,225 images: FL 1,960; NF 30,265\\
+  FL 6.08\%; FL:NF = 1:15.44};
+\node[pool] (p1) at (5.35,-0.22) {\textbf{Select S1 checkpoint: V1 CSS}\\
+  V1 reused: 32,225 images\\
+  FL 1,960; NF 30,265; FL:NF = 1:15.44};
+\draw[flow] (s1.east) -- (v1.west);
+\draw[flow] (v1.east) -- (p1.west);
+
+\node[stage] (stage2) at (0,-3.05) {};
+\node[anchor=north west,font=\bfseries\normalsize] at (-8.02,-2.05) {Stage 2: update selected S1 model; optional EWC and/or S1 replay};
+\node[block] (s2) at (-5.35,-3.27) {\textbf{Train S2} \quad 2020-01-01 00:00--2023-06-30 23:00\\
+  29,988 images: FL 4,959; NF 25,029\\
+  FL 16.54\%; FL:NF = 1:5.05};
+\node[block] (v2) at (0,-3.27) {\textbf{Holdout V2} \quad 2023-07-01 23:00--2023-12-30 23:00\\
+  4,329 images: FL 2,007; NF 2,322\\
+  FL 46.36\%; FL:NF = 1:1.16};
+\node[pool] (p2) at (5.35,-3.27) {\textbf{Select S2 checkpoint: pooled V1+V2 CSS}\\
+  36,554 reused images: FL 3,967; NF 32,587\\
+  FL 10.85\%; FL:NF = 1:8.21};
+\draw[flow] (stage1.south) -- (stage2.north);
+\draw[flow] (s2.east) -- (v2.west);
+\draw[flow] (v2.east) -- (p2.west);
+
+\node[stage] (stage3) at (0,-6.10) {};
+\node[anchor=north west,font=\bfseries\normalsize] at (-8.02,-5.10) {Stage 3: update selected S2 model; optional cumulative EWC and/or S1+S2 replay};
+\node[block] (s3) at (-5.35,-6.32) {\textbf{Train S3} \quad 2023-12-31 23:00--2025-06-30 23:00\\
+  12,790 images: FL 7,866; NF 4,924\\
+  FL 61.50\%; FL:NF = 1:0.63};
+\node[block] (v3) at (0,-6.32) {\textbf{Holdout V3} \quad 2025-07-01 23:00--2025-11-30 23:00\\
+  3,608 images: FL 1,382; NF 2,226\\
+  FL 38.30\%; FL:NF = 1:1.61};
+\node[pool] (p3) at (5.35,-6.32) {\textbf{Select S3 checkpoint: pooled V1+V2+V3 CSS}\\
+  40,162 reused images: FL 5,349; NF 34,813\\
+  FL 13.32\%; FL:NF = 1:6.51};
+\draw[flow] (stage2.south) -- (stage3.north);
+\draw[flow] (s3.east) -- (v3.west);
+\draw[flow] (v3.east) -- (p3.west);
+
+\node[final] (test) at (0,-8.35) {\textbf{Later test: fixed selected checkpoint and threshold} \quad 2025-12-01 23:00--2026-07-31 23:00\\
+  5,557 images: FL 1,783; NF 3,774 \quad | \quad FL 32.09\%; FL:NF = 1:2.12};
+\draw[flow] (stage3.south) -- (test.north);
+\end{tikzpicture}}
+\caption{Chronological three-stage forecasting pipeline. FL means an image labelled positive for a future strong flare; NF means no such flare in its 24-hour target window. Dates are requested image timestamps. Orange boxes show the eligible holdout predictions pooled for checkpoint selection, not new image partitions. A Stage 1--Stage 2 interruption includes the excluded 2019 interval; later adjacent partitions have approximately 24-hour requested-time separations. The later test is shown after model selection and is not included in any selection pool.}
+\label{fig:chronological_pipeline}
+\end{figure*}

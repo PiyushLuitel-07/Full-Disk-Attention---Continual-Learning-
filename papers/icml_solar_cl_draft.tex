@@ -1,0 +1,306 @@
+% Working research draft using the ICML 2027 review style.
+% References are included below, so this manuscript does not require a .bib file.
+\documentclass{article}
+\usepackage{microtype,graphicx,subcaption,booktabs,amsmath,amssymb,mathtools}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{icml2027}
+\newcommand{\CSS}{\mathrm{CSS}}
+\newcommand{\TSS}{\mathrm{TSS}}
+\newcommand{\HSS}{\mathrm{HSS}}
+\newcommand{\todo}[1]{\textbf{[Draft: #1]}}
+\icmltitlerunning{Continual Learning for Full-Disk Flare Forecasting}
+
+\begin{document}
+\twocolumn[
+\icmltitle{Continual Learning for Full-Disk Solar Flare Forecasting Across Solar-Cycle Regimes}
+\begin{icmlauthorlist}
+\icmlauthor{Anonymous Authors}{anon}
+\end{icmlauthorlist}
+\icmlaffiliation{anon}{Anonymous Institution}
+\icmlcorrespondingauthor{Anonymous}{anonymous@example.com}
+\icmlkeywords{continual learning, solar flares, space weather, temporal distribution shift}
+\vskip 0.3in]
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+Solar-flare forecasting models are commonly trained on a fixed collection of past observations and then applied to future images. As new observations arrive, a model must be updated to reflect current solar conditions while retaining useful knowledge from earlier periods. Training only on recent data risks catastrophic forgetting; retaining all historical data for joint retraining requires continued access to the full archive. This problem is especially pronounced across the solar cycle, when strong-flare prevalence and the appearance of nonflare magnetograms both change. We formulate 24-hour M1.0-or-stronger flare prediction from hourly full-disk SDO/HMI magnetograms as a three-stage domain-incremental learning problem. Using one MobileNetV3-Large architecture and a fixed binary target, we compare sequential fine-tuning, elastic weight consolidation, experience replay, their combination, and offline joint training. Chronological holdouts assess whether each update preserves earlier forecasting skill and learns the new period; a later test set assesses forward generalization. In the current exploratory runs, Stage 3 updates improve recent-stage and test composite skill score (CSS) relative to their Stage 2 starting checkpoints, but reduce skill on the earliest holdout. The selected replay trajectory attains test CSS 0.2374, compared with 0.2179 for the Stage 1 model, although no trajectory improves test CSS at every stage. These preliminary results expose a stability--plasticity trade-off rather than establishing a universally superior update method.
+\end{abstract}
+
+\section{Introduction}
+Solar flares are sudden releases of magnetic energy in the solar atmosphere, accompanied by increased extreme-ultraviolet and X-ray emission \citep{fletcher2011observational,pandey2023attention}. Their radiation can disrupt radio communication and satellite services; associated space-weather disturbances can also affect infrastructure on Earth \citep{pulkkinen2007space}. The GOES X-ray sensors measure the soft X-ray flux used to characterize flare strength. The standard classes are A ($10^{-8}$--$10^{-7}$), B ($10^{-7}$--$10^{-6}$), C ($10^{-6}$--$10^{-5}$), M ($10^{-5}$--$10^{-4}$), and X ($\geq 10^{-4}$), in $\mathrm{W\,m^{-2}}$, with the lower bound included for each class \citep{pandey2023attention}. M- and X-class events are comparatively rare and are the forecasting target in this study. We ask whether an hourly magnetogram predicts the onset of at least one M1.0-or-stronger flare in the following 24 hours. Because one event can make several preceding hourly images positive, the resulting examples are temporally dependent.
+
+Solar active regions contain concentrated and disturbed magnetic fields and are common sources of flares and other eruptions \citep{pandey2023attention}. Many forecasting systems therefore extract an active-region patch or magnetic features and predict the risk for each region \citep{bobra2015solar,nishizuka2018deep}. These regional measurements become more difficult to interpret near the visible limb because line-of-sight magnetic fields suffer projection effects. Regional models often exclude some limb observations and require a further rule to combine several regional predictions into one disk-wide forecast. A simple aggregation can assume that regional flare events are conditionally independent and assign them equal influence; neither assumption is guaranteed \citep{pandey2023attention,pandey2022towards}.
+
+Full-disk line-of-sight magnetograms from the Helioseismic and Magnetic Imager (HMI) aboard the Solar Dynamics Observatory (SDO) provide another input representation \citep{schou2012hmi,pesnell2012sdo}. A full-disk model sees all visible active regions in one image and produces one forecast, including information from regions near the limb. Magnetic patterns such as region extent, boundaries, and polarity structure may be informative, although compressing and resizing the image can discard detail. Full-disk imaging does not eliminate limb projection error in the underlying measurements. It changes what is presented to the model and avoids a separate regional aggregation step. The attention-based full-disk predictor of \citet{pandey2023attention} showed how a convolutional model can make the same 24-hour M-class forecasting decision and used attention maps to inspect regions influential to that model. Our current MobileNetV3-Large predictor has no corresponding attention mechanism or near-limb evaluation; those findings are motivation for the full-disk input, not findings we claim to reproduce.
+
+The earlier study evaluated 2010--2018 hourly images in four calendar-quarter folds: each held-out quarter pooled the same months from multiple years, while the other quarters supplied training data \citep{pandey2023attention}. This measures performance under its own cross-validation protocol, not a simulation in which all training images precede deployment. Our NOAA-event-labelled, three-stage protocol puts the final test period after every training and holdout period. Its numerical scores should not be read as a direct replication of the earlier architecture, catalogue, or split.
+
+The full-disk forecasting problem is also nonstationary. Solar activity evolves across the solar cycle, altering how often an hourly image precedes a strong flare. The negative class changes as well: a quiet disk in a low-activity period and a magnetically active disk followed only by C-class events both receive the no-M1.0 label but may present very different images. In our present partitions, positive prevalence changes from 22.54\% in Stage 1 training to 16.54\% in Stage 2 and 61.50\% in Stage 3; the corresponding future holdouts differ again. The training distribution, decision boundary, and calibration of predicted probabilities may therefore shift even though the binary target stays the same. This motivates evaluation by period rather than reliance on one pooled score.
+
+If a model is updated using only observations from the latest period, new gradients can alter parameters that previously supported earlier forecasts: the catastrophic-forgetting problem \citep{mccloskey1989catastrophic,french1999catastrophic}. Conversely, strongly preserving an earlier model can prevent useful adaptation to a later period. This tension between stability and plasticity is central to continual learning \citep{wang2024survey}. Our setting is domain-incremental: the same two classes and 24-hour horizon remain in every stage while their image and label distributions evolve; no stage identifier is supplied at inference. Elastic weight consolidation (EWC) penalizes changes to parameters estimated to be important for earlier data \citep{kirkpatrick2017overcoming}, while experience replay reintroduces selected earlier images during updates. Neither mechanism alone guarantees a better forecast in a future solar regime.
+
+An operational forecasting model would be trained from past observations and then used in a later solar regime. A random image split would mix neighboring hourly views of the same active region between training and evaluation, while a cross-validation design spanning many years could make future conditions available during model development. The chronological design here instead asks whether a model can be updated as data arrive and still function in the next interval. That design makes the costs of forgetting, overconstraint, and threshold drift visible.
+
+We therefore compare sequential fine-tuning, EWC, replay, their combination, and an offline joint reference under an explicit chronological protocol. We ask how much earlier-period skill survives each update, whether the model learns the new period beyond its inherited checkpoint, and whether the update improves forecasting on the final later test period. Stage-specific holdouts address the first two questions; the later test addresses the third. A high score on concatenated holdouts cannot, by itself, answer all three. Our current results are exploratory pending matched-seed comparisons, and we do not infer that any one continual-learning method is universally superior.
+
+\section{Related Work}
+\subsection{Magnetic-image flare forecasting}
+Active-region forecasting has used tabular magnetic descriptors and classifiers \citep{bobra2015solar}; subsequent deep-learning approaches have used magnetic images and regional data \citep{nishizuka2018deep,huang2018deep,li2020predicting}. Such approaches require defining an active-region crop and combining regional outputs to obtain a disk-wide forecast. Full-disk approaches instead consume the complete visible magnetogram \citep{pandey2021solar,pandey2022deep,pandey2022towards}. In particular, \citet{pandey2023attention} trained a custom convolutional network with attention modules on hourly HMI magnetograms, assigned a positive label to images preceding an M- or X-class event by at most 24 hours, and expanded positive training images with flips and small rotations. Attention is part of that earlier network, not our MobileNetV3-Large implementation; general visual-attention work \citep{jetley2018learn} is background rather than a method used here.
+
+The earlier full-disk study used a 256$\times$256 single-channel network initialized for its experiment and a seasonal four-fold evaluation \citep{pandey2023attention}. Our input is a 512$\times$512 grayscale image repeated across three channels for an ImageNet-pretrained MobileNetV3-Large \citep{howard2019searching}, with a NOAA event catalogue and forward chronological evaluation. Hence differences in image resolution, labels, architecture, initialization, and test period preclude interpreting a score difference as an isolated effect of continual learning. We adopt its full-disk prospective forecasting formulation, not its architecture or evaluation design.
+
+\subsection{Continual learning under natural distribution shift}
+\citet{wang2024survey} distinguishes domain-incremental learning from class-incremental and task-incremental settings: the label set can remain unchanged even as the input distribution changes, and the learner need not receive task identity at inference. That description fits our fixed flare/no-flare output across solar periods. Unlike permuted or partitioned image benchmarks, the regime boundaries here summarize a physical process that changes gradually; stages are an evaluation and update protocol, not a claim that solar conditions jump discontinuously on those dates. The stability--plasticity tension is therefore measured with both past and current holdouts. A method that preserves old performance while failing to learn the current period has not solved the forecasting problem.
+
+The original EWC work derived a quadratic penalty from a diagonal Laplace approximation to the posterior and used Fisher information to identify parameters important to earlier tasks \citep{kirkpatrick2017overcoming}. It demonstrated reduced forgetting on permuted MNIST and Atari tasks. Our implementation transfers that mechanism to a shared-label chronological domain shift and uses a diagonal empirical Fisher from labelled HMI examples. We do not claim that this empirical estimate is an exact Bayesian posterior. Replay takes a different route: it stores selected earlier training images and includes them in later updates \citep{chaudhry2019tiny,rebuffi2017icarl,lopezpaz2017gradient,wang2024survey}. Its storage and repeated-sampling costs, buffer composition, and changed effective class balance are relevant in this application. The hybrid combines image-based rehearsal with the parameter penalty; whether it improves both retention and forward skill is an empirical question.
+
+\subsection{Forecast verification across changing prevalence}
+Solar-flare evaluation commonly uses contingency-table scores because accuracy can be dominated by nonflare examples \citep{bloomfield2012toward,woodcock1976evaluation,ahmadzadeh2021how}. TSS measures the difference between hit and false-alarm rates, while HSS corrects for chance agreement but depends on the contingency-table marginals. We report both, their composite CSS, discrimination metrics, and confusion counts. A fixed 0.5 decision threshold is held across the principal comparison. Because prevalence and the composition of negative examples change, a pooled score over old and new periods does not reveal each period's skill; per-holdout results are necessary for interpreting forgetting and adaptation.
+
+\section{Forecasting Task and Data}
+Let $X_t$ be a full-disk HMI magnetogram associated with requested hour $t$. The intended prospective target is
+\begin{equation}
+y_t=\mathbf{1}\{\exists e:\ t<b_e\leq t+24\,\mathrm{h},\ c_e\geq\mathrm{M1.0}\},
+\label{eq:target}
+\end{equation}
+where $b_e$ and $c_e$ are the catalogue onset time and flare class. We use event onset rather than event end because a flare that began before the image time is not a future onset. The exact handling of the right-hand boundary must be stated with the final label builder.
+
+The current project data contain one catalogued M0.9 event treated as positive by an explicit correction. This exception affects 22 hourly labels and departs from a strict physical M1.0 flux threshold. The full master audit found a disagreement between detailed and binary labels on those 22 rows. The final release must harmonize these files or publish the exception as a deterministic rule, and report strict-threshold sensitivity. No model comparison should conceal this distinction.
+
+At Stage 1 the model sees only Stage 1 training images. At Stage 2 it begins from a selected Stage 1 checkpoint and sees Stage 2 training images, plus whatever bounded earlier information its method permits. Stage 3 similarly begins from a selected Stage 2 checkpoint. The label meaning and forecast horizon do not change. This is domain-incremental rather than class-incremental learning.
+
+Images were requested hourly from Helioviewer source 19 \citep{muller2009jhelioviewer}. The downloader accepts the closest available observation only when its timestamp differs from the requested hour by at most 12 minutes. JP2 images are converted to 512$\times$512 eight-bit grayscale JPGs. A read-only audit of the 128,117 labeled JPGs found no missing, empty, unreadable, wrong-size, or non-grayscale files, no missing paired JP2s, and no requested-to-actual offsets above 12 minutes. The requested hour is used in the current labels; recomputation at actual observation time changed 36 binary labels in the full master audit. This is a known timing sensitivity, not evidence that the broad test-score gap is caused by corrupted images. The audit does not independently certify the physical calibration of JPG pixels against the original HMI magnetograms.
+
+The filename encodes the requested time, while the download log records the observation time returned by the image service. The distinction matters only near the boundaries of a 24-hour event window, but it should be resolved before a confirmatory experiment. Likewise, file readability establishes that the model received images; it does not establish that the conversion retained scientific flux calibration, all useful polarity detail, or the original dynamic range. The paper's released dataset description should include representative images and pixel-value distributions alongside the file audit.
+
+Table~\ref{tab:splits} and Figure~\ref{fig:chronological_pipeline} give the chronological partitions and checkpoint-selection pools currently used for the main three-stage comparison. The 2019 interval is excluded. Stage-specific holdouts are named V1, V2, and V3. The final test period is later than every training and holdout interval. Consecutive partitions are separated by approximately 24 hours at the requested hourly timestamps; exact boundaries and forecast-window overlap should be checked against actual observation times in the final release.
+
+The stage and holdout prevalence changes are substantial. Stage 1 training contains 22.54\% positive images, whereas V1 contains 6.08\%. Stage 2 training contains 16.54\%, whereas V2 contains 46.36\%. Stage 3 training contains 61.50\%, whereas V3 and the final test contain 38.30\% and 32.09\%. Those differences affect the meaning of a default 0.5 probability threshold and make per-period error analysis necessary. They also reflect the chosen boundaries: excluding 2019 and expanding V1 to the end of 2018 are consequential design decisions, not neutral preprocessing.
+
+\begin{table*}[t]
+\caption{Current chronological partitions. Counts refer to original, unaugmented hourly images.}
+\label{tab:splits}
+\centering\small
+\begin{tabular}{llrrrr}
+\toprule
+Partition & First--last requested image & Images & Flare & No flare & Flare \% \\
+\midrule
+Stage 1 train & 2010-12-06 07:00 -- 2015-02-28 23:00 & 31,061 & 7,000 & 24,061 & 22.54 \\
+V1 holdout & 2015-03-01 23:00 -- 2018-12-31 23:00 & 32,225 & 1,960 & 30,265 & 6.08 \\
+Stage 2 train & 2020-01-01 00:00 -- 2023-06-30 23:00 & 29,988 & 4,959 & 25,029 & 16.54 \\
+V2 holdout & 2023-07-01 23:00 -- 2023-12-30 23:00 & 4,329 & 2,007 & 2,322 & 46.36 \\
+Stage 3 train & 2023-12-31 23:00 -- 2025-06-30 23:00 & 12,790 & 7,866 & 4,924 & 61.50 \\
+V3 holdout & 2025-07-01 23:00 -- 2025-11-30 23:00 & 3,608 & 1,382 & 2,226 & 38.30 \\
+Final test & 2025-12-01 23:00 -- 2026-07-31 23:00 & 5,557 & 1,783 & 3,774 & 32.09 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\input{figures/chronological_pipeline}
+
+\section{Methods}
+\subsection{Shared model and optimization}
+The current experiments use an ImageNet-initialized MobileNetV3-Large \citep{howard2019searching} with all backbone parameters trainable. Its replaced classifier is a linear projection to 1,280 units, Hardswish, dropout, and a final linear layer producing two logits. The eight-bit JPG is read as grayscale, converted to a $[0,1]$ tensor, repeated across three channels, and normalized with ImageNet channel statistics in the main runs. The three normalized channels are therefore not identical, even though they derive from one grayscale image. This network has no explicit spatial-attention module, in contrast to \citet{pandey2023attention}. Most reported continual-learning runs use AdamW with separate backbone and classifier learning rates, batch size 64, dropout near 0.2, and ReduceLROnPlateau. In the standard Stage 1 model builder, changing BatchNorm momentum also resets its running statistics; later stages inherit the selected checkpoint's statistics and may either freeze or update them. A newer offline-joint ablation preserves pretrained running statistics and uses shared grayscale normalization; its results are not included in the main comparison. A result from that ablation cannot isolate either normalization or BatchNorm as its cause.
+
+The ordinary task loss is negative log likelihood for the correct binary class. When class weighting is enabled, the training objective is
+\begin{equation}
+\mathcal L_{\mathrm{task}}(\theta)=\frac{1}{\sum_{n=1}^{B}w_{y_n}}\sum_{n=1}^{B}w_{y_n}
+[-\log p_\theta(y_n\mid X_n)].
+\label{eq:taskloss}
+\end{equation}
+The explored square-root inverse-frequency option uses $w_0=1$ and $w_1=\sqrt{N_0/N_1}$, calculated from the applicable training partition unless a run overrides it. This changes the relative gradient contribution of flare examples and can change the output probability scale. Consequently, a high or low CSS at probability threshold 0.5 need not imply equally high or low ranking ability. The exact weights and source counts belong in every reported run configuration.
+
+BatchNorm requires particular care in sequential training. Updating its running statistics lets inference adapt to a new image distribution, but can also alter predictions on earlier regimes even when the learned weights change little. Freezing those statistics preserves the inherited normalization state and may limit plasticity. Dropout, normalization, augmentation, weight decay, and BatchNorm must be controlled when making a causal statement about EWC or replay; we preserve their exploratory variation in the record rather than silently attributing every difference to the continual-learning mechanism.
+
+\subsection{Sequential fine-tuning}
+At stage $s>1$, the network begins from the selected stage-$(s-1)$ checkpoint and minimizes current-stage cross-entropy, without an explicit retention term. This is the plasticity baseline. The Stage 1 model starts from ImageNet weights rather than from the preceding solar stage.
+
+This baseline gives the current training partition full influence over updates. Its earlier-stage skill is measured after training on each later stage, using the same earlier holdout images as before. A reduction in earlier-stage CSS is evidence of a performance change under the chosen threshold; examining AUC and score distributions helps determine whether it is loss of discrimination or a changed decision scale.
+
+\subsection{Elastic weight consolidation}
+After stage $s$, we estimate diagonal empirical Fisher values on unaugmented training examples,
+\begin{equation}
+F_{s,i}=\frac{1}{N_s}\sum_{n=1}^{N_s}\left[\partial_{\theta_i}\log p_{\theta_s^*}(y_n\mid X_n)\right]^2.
+\end{equation}
+For later training, EWC adds
+\begin{equation}
+\mathcal L_{\mathrm{EWC}}=\mathcal L_{\mathrm{task}}+\frac{1}{2}\sum_{j<s}\lambda_j\sum_i F_{j,i}(\theta_i-\theta^*_{j,i})^2.
+\end{equation}
+Stage 3 therefore may use separate Stage 1 and Stage 2 anchors and penalty strengths. The Fisher is estimated using empirical negative log-likelihood; class weighting applied to task training is not necessarily applied to the Fisher. This distinction is material under changing flare prevalence.
+
+The diagonal empirical Fisher is computed from unweighted per-example cross-entropy gradients with the model in evaluation mode; the gradients are squared before averaging over the unaugmented earlier-stage training set. This differs from squaring a mean batch gradient, which can cancel opposing per-example gradients. It also differs from the class-weighted objective that can train a later stage, so the Fisher may emphasize examples according to their empirical frequency. In Stage 3, separate stored Stage 1 and Stage 2 parameter snapshots and Fisher diagonals contribute distinct penalties. EWC depends on the chosen anchor: a Stage 2 Fisher computed at an early pooled-holdout checkpoint describes a different model from one computed at the final epoch. Each Stage 3 result must identify the Stage 2 checkpoint and Fisher source. The $\lambda_j$ values control the strength of the penalty but are not directly comparable across Fisher estimators or normalization conventions without reporting the unscaled penalty magnitude. These are implementation choices for the EWC mechanism of \citet{kirkpatrick2017overcoming}, not an assertion that the Laplace assumptions hold exactly for this data.
+
+\subsection{Experience replay}
+Replay draws a small number of stored training examples from earlier stages in each batch. We examine flare-only and balanced buffers, with the latter including hard C-class nonflare examples, and vary replay batch size. Replay examples originate from earlier training partitions; holdout and test images are not entered into the buffer. We compare replay alone with EWC plus replay. The exact buffer construction, temporal thinning, sampling rate, and loss weighting must be reported alongside each final model because they change the effective training distribution.
+
+The nominal buffer size and the number of replay examples in each mini-batch are distinct. A small buffer can be sampled many times during an epoch. Flare-only replay raises the effective positive fraction and reinforces old flare morphology but supplies no old hard negatives. A balanced buffer adds C-class negative examples that may help preserve a boundary between strong flares and active nonflare periods. Temporal thinning reduces the redundancy of neighboring hourly images; it does not make them independent. Stored images come only from previous training partitions, and are loaded without augmentation during replay. We vary buffer mode and replay examples per batch, rather than treating replay as a single fixed algorithm.
+
+Stage 2 computes a potentially class-weighted cross-entropy on current examples, an \emph{unweighted} cross-entropy on replay examples, and combines the two means according to their batch sizes and configured replay loss weight $\alpha$:
+\begin{equation}
+\mathcal L_{\mathrm{R},2}=
+\frac{B_2\mathcal L_{\mathrm{CE},w}(D_2)+
+\alpha B_r\mathcal L_{\mathrm{CE}}(M_1)}{B_2+\alpha B_r}.
+\label{eq:replay}
+\end{equation}
+Here $B_2$ and $B_r$ are the current and replay batch sizes. Stage 3 instead concatenates current, Stage 1 replay, and Stage 2 replay examples into one batch and applies its configured cross-entropy criterion to that entire batch; if class weighting is enabled, it applies to replay examples too. Thus the effective replay weight and positive rate differ between stages even for the same nominal replay count. The Stage 3 loader takes an equal configured number from each earlier stage and reduces the current-stage count to keep the total batch size fixed.
+
+\subsection{EWC with replay}
+The hybrid method adds the Fisher penalty to the relevant stage's replay classification objective. At Stage 2 this is Eq.~\ref{eq:replay} plus the Stage 1 penalty; at Stage 3 it is the mixed-batch classification loss plus separately scaled Stage 1 and Stage 2 penalties. It supplies earlier images as direct gradient examples while also constraining departure from selected earlier checkpoints. These two forces can complement each other, but can also overconstrain adaptation. The hybrid is therefore evaluated against both components separately, under the same stage data and checkpointing rule.
+
+\subsection{Offline joint reference}
+The offline reference trains a new ImageNet-initialized model on the concatenation of the three training partitions, with no stagewise memory constraint. Its 73,839 original training images contain 19,825 flare examples and 54,014 nonflare examples. Checkpoint selection uses the pooled V1+V2+V3 holdout. A separate, ongoing ablation makes one original, one horizontal-flip, and one random $\pm5^\circ$ rotation entry per flare, yielding 113,489 entries per epoch, and uses unweighted cross-entropy. This ablation is not part of the reported joint result below.
+
+The joint experiment has access to all three stage training sets at once, which a stagewise learner does not have unless it retains all past data. It is an informative reference for the same architecture, but is not a mathematical upper bound on future test CSS: optimization, checkpoint selection, class weighting, and normalization still matter. In the initial joint run reported below, the flare weight was calculated from the unaugmented joint training distribution. The newer augmented run changes normalization and BatchNorm behavior as well as augmentation and weighting, so its eventual outcome should be described as a bundled recipe comparison rather than proof of any single ingredient's effect.
+
+\section{Evaluation Protocol}
+At Stage 1, checkpoints are selected on V1; at Stage 2, on pooled V1+V2; and at Stage 3, on pooled V1+V2+V3, using the maximum composite skill score (CSS). We also calculate each constituent holdout score separately to reveal forgetting and current-stage adaptation. Pooled CSS is computed from pooled predictions and is not the arithmetic mean of per-stage CSS. Because V1 has 32,225 images, it contributes most examples to the Stage 3 selection pool, while V2 and V3 together have 7,937. We therefore report both pooled and per-stage measures and do not treat pooled skill alone as evidence of successful recent-stage learning.
+
+V1 constitutes about 80.2\% of pooled Stage 3 holdout images. This sample fraction does not mathematically determine its exact contribution to a nonlinear score such as CSS; the number of positives, negatives, and errors in each segment also matter. It does mean that a single pooled number cannot show whether a model learned V3. The selected epoch, per-stage contingency tables, and predicted flare rate should therefore accompany every pooled score. An epoch-one selected checkpoint is not automatically invalid: its interpretation depends on the subsequent training curve, per-stage metrics, and ranking metrics.
+
+Following the composite-score formulation used in flare forecasting \citep{pandey2024ordinality}, for contingency counts $TP,TN,FP,FN$, our implementation uses
+\begin{align}
+\TSS &= \frac{TP}{TP+FN}-\frac{FP}{FP+TN},\\
+\HSS &= \frac{2(TP\,TN-FP\,FN)}{(TP+FN)(FN+TN)+(TP+FP)(FP+TN)},\\
+\CSS &= \sqrt{\max(0,\TSS)\max(0,\HSS)}.
+\end{align}
+We additionally report ROC-AUC, average precision, recall, and false-positive rate. CSS and HSS depend on the operating threshold and prevalence; ROC-AUC and average precision probe ranking quality. For a final paper, thresholds must be fixed using only eligible holdout predictions before one final test evaluation. The current exploratory record contains repeated test evaluations; it must not be presented as a pristine once-only test selection protocol.
+
+Let $A_{s,j}$ denote CSS on $V_j$ after training through Stage $s$. Historical retention is reported directly through $A_{s,j}$ for $j<s$. An optional forgetting summary is $G_j=A_{j,j}-A_{3,j}$; negative $G_j$ means later training improved the old holdout. A retention ratio is less stable when the earlier CSS is near zero. Current-stage adaptation is measured by $A_{s,s}$ and its confusion matrix, while the final test interval measures forward generalization after all model-selection decisions have been locked.
+
+Hourly observations are correlated. Several adjacent images can share the same active region and the same future flare event, so treating each row as an independent Bernoulli trial would make uncertainty intervals too narrow. Final estimates should include repeated training seeds and temporal-block or event-based uncertainty intervals, with the resampling unit specified. The results in this draft are individual exploratory runs, not mean $\pm$ standard deviation over seeds.
+
+\section{Provisional Results and Diagnostics}
+\label{sec:results}
+Table~\ref{tab:trajectory} follows each method's Stage 2 input and selected Stage 3 output, along with the common Stage 1 anchor. Each Stage 2 input was evaluated before Stage 3 training. Its V3 score is a later-domain diagnostic, not a Stage 2 selection metric. The pooled column means V1 for Stage 1, V1+V2 for Stage 2, and V1+V2+V3 for Stage 3; these are different evaluation sets. The Stage 2 pooled CSS values were reconstructed from the V1 and V2 contingency counts in the Stage 3 input evaluations. Stage 3 rows use the saved \texttt{best\_combined} checkpoints. Test values are exploratory evaluations at the default 0.5 threshold.
+
+\begin{table*}[t]
+\caption{Stage-by-stage CSS for the current exploratory trajectories. Stage 2 rows are the exact input checkpoints of the corresponding Stage 3 runs. A dash indicates that the selected Stage 2 epoch or diagnostic value was not established from this saved evaluation. Pooled seen uses only the holdouts eligible for selection at that stage. Each number is from one run, not a mean over seeds.}
+\label{tab:trajectory}
+\centering\small
+\begin{tabular}{lllrrrrr}
+\toprule
+Training state & Method & Selected epoch & V1 CSS & V2 CSS & V3 CSS & Pooled seen CSS & Future test CSS \\
+\midrule
+Stage 1 anchor & Common starting model & 2 & 0.3578 & 0.2966 & -- & 0.3578 & 0.2179 \\
+\midrule
+Stage 2 input & Sequential FT & -- & 0.3510 & 0.2026 & 0.3058 & 0.4904 & 0.1722 \\
+Stage 3 selected & Sequential FT & 8 & 0.2556 & 0.2098 & 0.3758 & 0.3765 & 0.2146 \\
+\addlinespace
+Stage 2 input & EWC only & -- & 0.3904 & 0.1654 & 0.2685 & 0.5126 & 0.1561 \\
+Stage 3 selected & EWC only & 2 & 0.3139 & 0.2603 & 0.3715 & 0.4166 & 0.2318 \\
+\addlinespace
+Stage 2 input & Replay only & -- & 0.4295 & 0.1229 & 0.1906 & 0.5371 & 0.1280 \\
+Stage 3 selected & Replay only & 1 & 0.3750 & 0.2865 & 0.3567 & 0.4404 & 0.2374 \\
+\addlinespace
+Stage 2 input & EWC + replay & -- & 0.4404 & 0.1051 & 0.1605 & 0.5456 & 0.1354 \\
+Stage 3 selected & EWC + replay & 1 & 0.3796 & 0.2985 & 0.3563 & 0.4460 & 0.2368 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:retention} expresses the within-trajectory changes directly. The Stage 1 reference for V1 is 0.3578 CSS. A negative Stage 3 V1 change indicates loss of V1 skill during Stage 3 training. V2 and V3 changes describe adaptation from the same Stage 2 input to its selected Stage 3 descendant. These are skill-score-point differences, not percentages, and cannot be interpreted as a causal ranking of algorithms without matched Stage 2 checkpoints, training settings, and multiple seeds.
+
+\begin{table*}[t]
+\caption{Retention, adaptation, and test change for the selected Stage 3 trajectories, in CSS points. The first column of changes compares a Stage 2 input with the common Stage 1 V1 score; the remaining columns compare a selected Stage 3 checkpoint with its own Stage 2 input, except the Stage 3 versus Stage 1 V1 column.}
+\label{tab:retention}
+\centering\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Method & S2--S1 V1 & S3--S2 V1 & S3--S1 V1 & S3--S2 V2 & S3--S2 V3 & S3--S2 test \\
+\midrule
+Sequential FT & $-0.0068$ & $-0.0954$ & $-0.1022$ & $+0.0072$ & $+0.0701$ & $+0.0424$ \\
+EWC only & $+0.0326$ & $-0.0766$ & $-0.0439$ & $+0.0950$ & $+0.1031$ & $+0.0756$ \\
+Replay only & $+0.0717$ & $-0.0545$ & $+0.0172$ & $+0.1635$ & $+0.1660$ & $+0.1094$ \\
+EWC + replay & $+0.0826$ & $-0.0608$ & $+0.0218$ & $+0.1934$ & $+0.1958$ & $+0.1013$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Across these trajectories, all four Stage 3 updates increased V2, V3, and future-test CSS relative to their own Stage 2 inputs, while V1 decreased during Stage 3. Replay and EWC+replay still ended above the common Stage 1 V1 score; sequential fine-tuning and EWC did not. The Stage 2 input rows also show that the selected Stage 3 checkpoints did not maximize one pooled score over the input and all later epochs: every Stage 2 input has higher V1+V2+V3 pooled CSS than its selected Stage 3 descendant. The current checkpoint rule selects the best trained Stage 3 epoch and excludes the epoch-zero input. This distinction is necessary when presenting the retention--adaptation trade-off.
+
+The pooled holdout ordering does not map directly to forward-test ordering. This is plausible under the pronounced shift from Stage 1's 6.08\% flare prevalence in V1 to 46.36\% in V2, 38.30\% in V3, and 32.09\% in test. In a score-distribution diagnostic for one Stage 2 model, C-class nonflare examples had substantially higher mean predicted flare probability in V2 than in Stage 2 training (about 0.50 versus 0.31); later test C-class negatives also had elevated scores (about 0.40). Such hard negatives can raise false-positive rates even when overall training loss improves. These comparisons motivate per-regime score histograms, threshold diagnostics, and error analysis, but do not establish a unique cause of the test gap.
+
+The score diagnostic also limits a simple explanation based on class prevalence alone. The C-class negative category exists in Stage 2 training, yet later examples in that category receive higher flare probabilities. They may differ in active-region morphology, event timing, or other unmeasured properties. A final analysis should compare distributions of scores within each physical event class, inspect high-confidence false alarms, and plot performance through time. Training loss and a single validation score cannot identify which of those mechanisms is responsible.
+
+The unaugmented joint reference selected epoch 1 from a ten-epoch run: pooled CSS was 0.4423 and test CSS was 0.2244. Training skill continued to rise while pooled holdout skill declined, consistent with overfitting or domain mismatch under this recipe. It is not a sequential trajectory and is therefore reported separately from Table~\ref{tab:trajectory}. A second joint experiment using the 2017-only V1 split yielded pooled CSS 0.5021 and test CSS 0.2268, but it uses a different split and cannot be compared as a row in the current-split trajectory table. The new shared-grayscale, preserved-BatchNorm, flare-copy augmentation ablation remains unreported until completed.
+
+These results are compatible with a substantial train-to-future gap. They do not establish that sequential learning is inherently worse than joint learning, or vice versa: the methods have different optimization paths and the initial joint reference was selected very early. Table~\ref{tab:trajectory} makes the Stage 1, Stage 2 input, and Stage 3 test scores visible for these four exploratory trajectories. No trajectory improved its test score monotonically from Stage 1 to Stage 2 to Stage 3. The final paper should retain this complete-trajectory view and add matched seeds, threshold choices, and uncertainty intervals instead of selecting isolated favorable points from different experiments.
+
+\section{Discussion and Limitations}
+The scientific question is whether sequential adaptation can improve recent-period forecasts while retaining useful earlier skill, not merely whether a model can score well on a pooled holdout. The present experiments suggest several intertwined difficulties: severe prior shift, changes in the negative class, threshold sensitivity, and tension between retention and plasticity. More training epochs or stronger EWC cannot be assumed to improve a future chronological test. A stronger claim requires repeated seeds, matched starting checkpoints and preprocessing, a predeclared selection rule, and uncertainty estimates that respect temporal dependence among adjacent hourly examples.
+
+Our current image audit establishes file readability, dimensions, paired JP2 presence, and bounded request-to-observation offsets, but not physical calibration. Labels use requested rather than actual observation times, and the project-specific M0.9 exception differs from strict M1.0 labeling. The 24-hour gap controls immediate label-window overlap but does not guarantee independence of long-lived active regions. The 2019 exclusion and uneven holdout sizes also shape the interpretation of results. Finally, the offline joint model is a reference with access to all stage training data, not a theoretical upper bound on test CSS.
+
+The current test interval has also been evaluated repeatedly during exploration. That history may have influenced subsequent recipe choices even when no optimizer directly trained on test images. We will not describe it as an untouched once-only test protocol. Confirmatory evidence would require a locked analysis plan and an independent later period or another external dataset. The final manuscript should distinguish exploratory findings from that confirmatory evaluation.
+
+\section{Conclusion}
+We provide a chronological framework for evaluating full-disk flare forecasting as domain-incremental continual learning. The current single-run comparison shows that retention and forward generalization can disagree, so both per-stage and later-period measures are necessary. The final study will use a locked data version, matched method comparisons across seeds, and a holdout-only threshold protocol before drawing comparative conclusions.
+
+\section*{Impact Statement}
+This work aims to improve the evaluation of machine-learning methods for space-weather forecasting. Forecast errors can have practical consequences; any operational use would require independent validation, calibration, and human oversight.
+
+\section*{AI Disclosure Statement}
+\todo{Describe accurately how AI tools were used in the research and manuscript preparation. Authors remain responsible for all content.}
+
+% Bibliography formatted with the official ICML 2027 BibTeX style.
+\bibliography{references}
+\bibliographystyle{icml2027}
+
+\newpage
+\appendix
+\section{Reproducibility and Data Provenance}
+The final release should record a hash for the NOAA event catalogue, master labels, image manifest, and each partition CSV. It should specify whether the forecast window is open or closed at both ends, the treatment of M0.9, and whether requested or actual observation times define the image timestamp. Each downloaded JPG should retain a link to its JP2 source and the log row recording request time, actual time, and offset. Image processing should document JP2 decoding, resizing, grayscale conversion, and normalization, with example images and pixel distributions to make polarity and dynamic range inspectable.
+
+Each training run should record its source checkpoint and selected epoch, ImageNet initialization status, random seed, learning rates, weight decay, dropout, BatchNorm policy, class weights, augmentation, scheduler, and number of optimizer steps. For EWC, the source training CSV, Fisher estimator, sample count, batch size, anchor checkpoint, and penalty statistics should be provided. For replay, the buffer CSV, class counts, temporal thinning rule, replacement policy, and number of replay examples per batch should be saved. A Stage 3 result needs the complete Stage 1 and Stage 2 trajectory, not only its final checkpoint name.
+
+\section{Additional Results Required for the Final Version}
+The final results table should include V1, V2, V3, concatenated holdout, and future-test CSS at each stage of each method trajectory, with full confusion matrices and threshold-independent ranking metrics. It should show training and holdout curves, selected and final epochs, and the degree of forgetting on old holdouts. Multiple seeds are needed for uncertainty due to optimization randomness. Since hourly observations are temporally related, confidence intervals should also account for dependence through temporal-block or event-based resampling.
+
+Table~\ref{tab:detailed_selected} gives the available error counts and ranking diagnostics for the selected Stage 3 models behind the main trajectory table. It clarifies what a CSS change means operationally: for example, a higher V1 recall can come with more false positives. These are measurements at the fixed 0.5 threshold. ROC-AUC is computed from the continuous flare scores and does not use that threshold. The full machine-readable CSVs retain additional quantities such as precision, F1, TSS, HSS, and loss.
+
+\begin{table*}[t]
+\caption{Detailed evaluation of selected Stage 3 checkpoints. TP, FP, TN, and FN are image-level counts; adjacent images can correspond to the same solar event. Test rows are exploratory and were not used to select the checkpoint within each run.}
+\label{tab:detailed_selected}
+\centering\small
+\begin{tabular}{llrrrrrrrr}
+\toprule
+Method & Split & CSS & Recall & FPR & ROC-AUC & TP & FP & TN & FN \\
+\midrule
+Sequential FT & V1 & 0.2556 & 0.255 & 0.023 & 0.818 & 500 & 711 & 29,554 & 1,460 \\
+ & V2 & 0.2098 & 0.446 & 0.238 & 0.664 & 895 & 553 & 1,769 & 1,112 \\
+ & V3 & 0.3758 & 0.535 & 0.167 & 0.713 & 740 & 371 & 1,855 & 642 \\
+ & Test & 0.2146 & 0.405 & 0.196 & 0.648 & 722 & 738 & 3,036 & 1,061 \\
+\addlinespace
+EWC only & V1 & 0.3139 & 0.335 & 0.033 & 0.841 & 657 & 998 & 29,267 & 1,303 \\
+ & V2 & 0.2603 & 0.502 & 0.243 & 0.686 & 1,007 & 565 & 1,757 & 1,000 \\
+ & V3 & 0.3715 & 0.579 & 0.210 & 0.719 & 800 & 468 & 1,758 & 582 \\
+ & Test & 0.2318 & 0.461 & 0.231 & 0.652 & 822 & 871 & 2,903 & 961 \\
+\addlinespace
+Replay only & V1 & 0.3750 & 0.482 & 0.066 & 0.823 & 944 & 1,984 & 28,281 & 1,016 \\
+ & V2 & 0.2865 & 0.560 & 0.275 & 0.700 & 1,124 & 638 & 1,684 & 883 \\
+ & V3 & 0.3567 & 0.614 & 0.256 & 0.715 & 848 & 570 & 1,656 & 534 \\
+ & Test & 0.2374 & 0.523 & 0.282 & 0.658 & 932 & 1,063 & 2,711 & 851 \\
+\addlinespace
+EWC + replay & V1 & 0.3796 & 0.493 & 0.068 & 0.824 & 967 & 2,061 & 28,204 & 993 \\
+ & V2 & 0.2985 & 0.573 & 0.276 & 0.703 & 1,151 & 641 & 1,681 & 856 \\
+ & V3 & 0.3563 & 0.620 & 0.262 & 0.717 & 857 & 584 & 1,642 & 525 \\
+ & Test & 0.2368 & 0.532 & 0.290 & 0.661 & 948 & 1,096 & 2,678 & 835 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Provenance of the Exploratory Trajectory Tables}
+The Stage 3 rows in Tables~\ref{tab:trajectory} and~\ref{tab:retention} came from the saved final-metrics files for the following run directories. The Stage 2 input rows use the \texttt{epoch0\_stage2} evaluations in those same files, for which the current evaluation code reloads the Stage 2 anchor before inference. The selected Stage 3 rows use \texttt{best\_combined}. The directories are:
+\begin{itemize}
+\item Sequential fine-tuning: \texttt{mobilenet\_stage3\_ewc\_20261214\_195603\_dec14\_naive\_revised\_v2}.
+\item EWC only: \texttt{mobilenet\_stage3\_ewc\_20261215\_045448\_dec14\_stage3\_ewc\_sweep}.
+\item Replay only: \texttt{mobilenet\_stage3\_ewc\_20261214\_195852\_dec14\_stage3\_replay\_sweep}.
+\item EWC with replay: \texttt{mobilenet\_stage3\_ewc\_20261215\_015255\_dec14\_stage3\_combo\_sweep}.
+\end{itemize}
+The common Stage 1 V1 and test values came from the selected epoch-2 \texttt{mobilenet\_stage1\_full\_ft\_20261209\_114553} checkpoint; its V2 diagnostic was recorded at the Stage 2 zero-shot evaluation. The exact Stage 2 input checkpoint path for every method, including the Fisher-ready anchors, should be captured in the final machine-readable provenance manifest. The concise tables report CSS; the source CSVs retain the confusion counts and additional metrics.
+
+\section{Sensitivity Analyses}
+A strict M1.0 relabeling experiment would quantify the 22-image M0.9 exception. Relabeling from actual observation times would quantify the timing discrepancy. A preprocessing study should isolate shared-grayscale normalization, BatchNorm-statistic adaptation, and flare augmentation one factor at a time. A decision-threshold study should use only eligible holdout predictions to select one operating threshold before applying it to the later test period. These analyses are proposed, not results asserted by this draft.
+\end{document}
