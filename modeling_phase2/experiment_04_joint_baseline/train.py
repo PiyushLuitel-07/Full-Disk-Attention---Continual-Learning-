@@ -6,6 +6,7 @@ import json
 import random
 import time
 from datetime import datetime
+from pathlib import Path
 
 import torch
 import wandb
@@ -38,6 +39,9 @@ def parse_args():
     parser.add_argument("--input-channels", type=int, choices=(1, 3), default=None)
     parser.add_argument("--augmentation", choices=("none", "flare_hflip_rot5_copies"), default=None)
     parser.add_argument("--flare-weight-mode", choices=("none", "sqrt_inverse"), default=None)
+    parser.add_argument("--data-dir", type=Path, default=None,
+                        help="Directory containing train.csv, validation.csv, and test.csv")
+    parser.add_argument("--results-dir", type=Path, default=None)
     return parser.parse_args()
 
 
@@ -173,6 +177,17 @@ def validate_config(config):
 
 def main():
     args = parse_args()
+    if args.data_dir is None:
+        train_csv, validation_csv, test_csv = JOINT_TRAIN_CSV, VALIDATION_CSV, TEST_CSV
+        holdout_csvs = HOLDOUT_CSVS
+        validation_role = "pooled_v1_v2_v3_checkpoint_selection"
+    else:
+        train_csv = args.data_dir / "train.csv"
+        validation_csv = args.data_dir / "validation.csv"
+        test_csv = args.data_dir / "test.csv"
+        holdout_csvs = {"chronological_validation": validation_csv}
+        validation_role = "chronological_2024_2025_checkpoint_selection"
+    results_dir = args.results_dir if args.results_dir is not None else RESULTS_DIR
     config_overrides = {}
     if args.epochs is not None:
         config_overrides["epochs"] = args.epochs
@@ -187,7 +202,7 @@ def main():
     if config_overrides.get("epochs", 1) < 1 or config_overrides.get("scheduler_patience", 0) < 0:
         raise ValueError("epochs must be positive and scheduler patience nonnegative")
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-    run_dir = RESULTS_DIR / f"mobilenet_joint_{timestamp}"
+    run_dir = results_dir / f"mobilenet_joint_{timestamp}"
     run_dir.mkdir(parents=True, exist_ok=False)
 
     run = wandb.init(
@@ -206,23 +221,23 @@ def main():
 
     # The pooled CSV intentionally repeats the three holdouts; check each
     # partition independently against training and the final test instead.
-    frames = validate_csv_splits(JOINT_TRAIN_CSV, HOLDOUT_CSVS, TEST_CSV)
+    frames = validate_csv_splits(train_csv, holdout_csvs, test_csv)
     norm = (
         {"mean": (0.485, 0.456, 0.406), "std": (0.229, 0.224, 0.225)}
         if config["normalization"] == "imagenet" else
         {"mean": config["grayscale_mean"], "std": config["grayscale_std"]}
     )
     train_loader = build_loader(
-        JOINT_TRAIN_CSV, IMAGE_DIR, config["batch_size"], config["num_workers"],
+        train_csv, IMAGE_DIR, config["batch_size"], config["num_workers"],
         shuffle=True, augmentation=config["augmentation"],
         input_channels=config["input_channels"], **norm,
     )
     train_eval_loader = build_loader(
-        JOINT_TRAIN_CSV, IMAGE_DIR, config["batch_size"], config["num_workers"],
+        train_csv, IMAGE_DIR, config["batch_size"], config["num_workers"],
         input_channels=config["input_channels"], **norm,
     )
     holdout_loader = build_loader(
-        VALIDATION_CSV, IMAGE_DIR, config["batch_size"], config["num_workers"],
+        validation_csv, IMAGE_DIR, config["batch_size"], config["num_workers"],
         input_channels=config["input_channels"], **norm,
     )
 
@@ -246,7 +261,10 @@ def main():
         "exact_inverse_fl_weight": nf_count / fl_count,
         "sqrt_inverse_fl_weight": (nf_count / fl_count) ** 0.5,
         "run_name": run.name,
-        "validation_role": "pooled_v1_v2_v3_checkpoint_selection",
+        "validation_role": validation_role,
+        "train_csv": str(train_csv),
+        "validation_csv": str(validation_csv),
+        "test_csv": str(test_csv),
         "test_used": True,
     })
     run.config.update({
@@ -256,14 +274,14 @@ def main():
             "original_joint_nf_samples", "original_joint_fl_samples",
             "joint_samples", "exact_inverse_fl_weight", "sqrt_inverse_fl_weight",
             "fl_class_weight", "loss", "flare_weight_mode",
-            "validation_role", "test_used",
+            "validation_role", "test_used", "train_csv", "validation_csv", "test_csv",
         )
     }, allow_val_change=True)
     with (run_dir / "resolved_config.json").open("w", encoding="utf-8") as file:
         json.dump(config, file, indent=2, sort_keys=True)
         file.write("\n")
 
-    test_loader = build_loader(TEST_CSV, IMAGE_DIR, config["batch_size"], config["num_workers"],
+    test_loader = build_loader(test_csv, IMAGE_DIR, config["batch_size"], config["num_workers"],
                                input_channels=config["input_channels"], **norm)
     model = build_model(
         pretrained=config["pretrained"],
@@ -300,11 +318,11 @@ def main():
     print(f"Results: {run_dir}")
     print(f"Joint originals: NF={original_nf:,} | FL={original_fl:,} | total={original_nf + original_fl:,}")
     print(f"Effective per epoch: NF={nf_count:,} | FL={fl_count:,} | total={nf_count + fl_count:,}")
-    print(f"Concatenated V1+V2+V3 holdout: {sum(len(frames[k]) for k in HOLDOUT_CSVS):,}")
+    print(f"Validation ({validation_role}): {len(frames[next(iter(holdout_csvs))]):,}")
     print(f"Loss weights: NF={config['nf_class_weight']:.4f} | FL={config['fl_class_weight']:.6f}")
     print(f"Input channels={config['input_channels']} | Augmentation={config['augmentation']} (flare training images only) | Normalization={config['normalization']} | pretrained BN stats preserved={config['preserve_pretrained_bn_stats']}")
     print(f"ReduceLROnPlateau: patience={config['scheduler_patience']} | factor={config['scheduler_factor']} | backbone LR={config['backbone_learning_rate']:.2e} | classifier LR={classifier_lr:.2e}")
-    print("Checkpoint selection: maximum pooled V1+V2+V3 CSS")
+    print(f"Checkpoint selection: maximum CSS on {validation_csv}")
     print("Test is evaluated only after checkpoint selection.")
 
     for epoch in range(1, config["epochs"] + 1):
@@ -348,7 +366,7 @@ def main():
             f"AUC={train_eval['roc_auc']:.4f} | AP={train_eval['average_precision']:.4f}"
         )
         print(
-            f"  Pooled V1+V2+V3 | CSS={pooled['css']:.4f} | TSS={pooled['tss']:.4f} | "
+            f"  Validation | CSS={pooled['css']:.4f} | TSS={pooled['tss']:.4f} | "
             f"HSS={pooled['hss']:.4f} | recall={pooled['recall']:.4f} | "
             f"FPR={pooled['false_positive_rate']:.4f} | AUC={pooled['roc_auc']:.4f} | "
             f"AP={pooled['average_precision']:.4f} | "
@@ -382,12 +400,20 @@ def main():
     run.finish()
 
     validation = selected_metrics["holdout"]
-    print(f"Selected epoch: {saved['epoch']} | pooled holdout CSS={validation['css']:.4f} | test CSS={selected_metrics['test']['css']:.4f}")
+    print(f"Selected epoch: {saved['epoch']} | validation CSS={validation['css']:.4f} | test CSS={selected_metrics['test']['css']:.4f}")
     print(
-        f"Pooled holdout | loss={validation['loss']:.4f} | CSS={validation['css']:.4f} | "
+        f"Validation | loss={validation['loss']:.4f} | CSS={validation['css']:.4f} | "
         f"TSS={validation['tss']:.4f} | HSS={validation['hss']:.4f} | "
         f"recall={validation['recall']:.4f} | FPR={validation['false_positive_rate']:.4f} | "
         f"AUC={validation['roc_auc']:.4f} | AP={validation['average_precision']:.4f}"
+    )
+    test = selected_metrics["test"]
+    print(
+        f"Final test | loss={test['loss']:.4f} | CSS={test['css']:.4f} | "
+        f"TSS={test['tss']:.4f} | HSS={test['hss']:.4f} | "
+        f"recall={test['recall']:.4f} | FPR={test['false_positive_rate']:.4f} | "
+        f"precision={test['precision']:.4f} | AUC={test['roc_auc']:.4f} | "
+        f"AP={test['average_precision']:.4f}"
     )
     print(f"Best checkpoint: {best_path}")
 
