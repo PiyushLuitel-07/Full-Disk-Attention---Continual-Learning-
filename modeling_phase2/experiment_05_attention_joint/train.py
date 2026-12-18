@@ -135,7 +135,8 @@ def main():
     args.results_dir.mkdir(parents=True, exist_ok=True)
     output = args.results_dir / datetime.now().strftime("attention_joint_%Y%m%d_%H%M%S_%f")
     output.mkdir()
-    config = vars(args) | {"architecture": "AttnNet", "image_size": 256,
+    config = {key: str(value) if isinstance(value, Path) else value
+              for key, value in vars(args).items()} | {"architecture": "AttnNet", "image_size": 256,
                            "input_channels": 1, "normalization": "ToTensor only",
                            "train_entries": len(train_data), "holdout_entries": len(holdout_data),
                            "test_entries": len(test_data), "selection": "validation_css",
