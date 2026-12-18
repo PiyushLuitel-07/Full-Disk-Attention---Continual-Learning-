@@ -103,6 +103,10 @@ def main():
     parser.add_argument("--seed", type=int, default=4)
     parser.add_argument("--no-balance", action="store_true")
     parser.add_argument("--run-name", default="attention_joint_dec14")
+    parser.add_argument("--data-dir", type=Path, default=JOINT)
+    parser.add_argument("--train-file", default="joint_train.csv")
+    parser.add_argument("--validation-file", default="pooled_v1_v2_v3.csv")
+    parser.add_argument("--results-dir", type=Path, default=RESULTS)
     args = parser.parse_args()
     if args.epochs < 1 or args.batch_size < 1 or args.workers < 0 or args.lr <= 0 or args.weight_decay < 0:
         parser.error("epochs, batch size, and LR must be positive; workers and weight decay nonnegative")
@@ -111,27 +115,32 @@ def main():
     torch.cuda.manual_seed_all(args.seed)
     random.seed(args.seed)
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    train_csv = args.data_dir / args.train_file
+    validation_csv = args.data_dir / args.validation_file
+    test_csv = args.data_dir / "test.csv"
     validate_csv_splits(
-        JOINT / "joint_train.csv",
-        {name: JOINT / f"{name}.csv" for name in ("v1", "v2", "v3")},
-        JOINT / "test.csv",
+        train_csv,
+        {"holdout": validation_csv},
+        test_csv,
     )
-    train_data = Magnetograms(JOINT / "joint_train.csv", balanced=not args.no_balance)
-    holdout_data = Magnetograms(JOINT / "pooled_v1_v2_v3.csv")
-    test_data = Magnetograms(JOINT / "test.csv")
+    train_data = Magnetograms(train_csv, balanced=not args.no_balance)
+    holdout_data = Magnetograms(validation_csv)
+    test_data = Magnetograms(test_csv)
     loader_options = {"batch_size": args.batch_size, "num_workers": args.workers,
                       "pin_memory": device.type == "cuda"}
     train_loader = DataLoader(train_data, shuffle=True, **loader_options)
     holdout_loader = DataLoader(holdout_data, shuffle=False, **loader_options)
     test_loader = DataLoader(test_data, shuffle=False, **loader_options)
 
-    RESULTS.mkdir(parents=True, exist_ok=True)
-    output = RESULTS / datetime.now().strftime("attention_joint_%Y%m%d_%H%M%S_%f")
+    args.results_dir.mkdir(parents=True, exist_ok=True)
+    output = args.results_dir / datetime.now().strftime("attention_joint_%Y%m%d_%H%M%S_%f")
     output.mkdir()
     config = vars(args) | {"architecture": "AttnNet", "image_size": 256,
                            "input_channels": 1, "normalization": "ToTensor only",
                            "train_entries": len(train_data), "holdout_entries": len(holdout_data),
-                           "test_entries": len(test_data), "selection": "pooled_v1_v2_v3_css"}
+                           "test_entries": len(test_data), "selection": "validation_css",
+                           "train_csv": str(train_csv), "validation_csv": str(validation_csv),
+                           "test_csv": str(test_csv)}
     (output / "config.json").write_text(json.dumps(config, indent=2))
 
     model = AttnNet(num_classes=2, attention=True, normalize_attn=True).to(device)
