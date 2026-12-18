@@ -1,0 +1,22 @@
+{
+  "train": {
+    "images": 106116,
+    "flares": 15988,
+    "first": "2010-12-06 07:00:00",
+    "last": "2023-12-31 23:00:00"
+  },
+  "validation": {
+    "images": 16397,
+    "flares": 9231,
+    "first": "2024-01-01 23:00:00",
+    "last": "2025-11-30 23:00:00"
+  },
+  "test": {
+    "images": 5557,
+    "flares": 1783,
+    "first": "2025-12-01 23:00:00",
+    "last": "2026-07-31 23:00:00"
+  },
+  "label_source": "data_labeling/data_labels/GOES_2010_2018_NOAA_2019_2026/labels_goes_2010_2018_noaa_2019_2026_complete_binary.csv",
+  "existing_test_source": "data_labeling/data_labels/joint_dec14/test.csv"
+}
